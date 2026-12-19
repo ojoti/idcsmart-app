@@ -21,6 +21,10 @@
 > Windows 下如遇脚本换行问题，可在 Git Bash 中执行；`local.properties` 里的 `sdk.dir` 注意转义反斜杠
 > （`sdk.dir=F\:\\android-sdk`）。
 
+依赖仓库默认优先阿里云镜像（国内网络更快）；检测到 `CI=true` 环境变量时只使用 Google / Maven Central /
+Gradle Plugin Portal 官方仓库。海外网络可加 `-PuseAliyunMirrors=false` 关闭镜像，国内环境设置了 `CI=true`
+时可加 `-PuseAliyunMirrors=true` 强制走镜像。
+
 ## 提 Issue
 
 - **Bug**：请使用 Bug 报告模板，尽量附上：设备型号与 Android 版本、App 版本（或 commit）、服务端 IDCSMART
