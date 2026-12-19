@@ -165,8 +165,8 @@
 | GET | `product/$productId/remf_cloud/line/$lineId` | 线路配置（CPU / 内存 / 带宽 / 流量等选项） |
 | GET | `$base/disk` | 磁盘列表 |
 | POST | `$base/disk/$diskId/mount` / `unmount` | 挂载 / 卸载磁盘 |
-| POST | `$base/disk/price` / `order` | 购买磁盘：询价 / 下单 |
-| POST | `$base/disk/resize` / `disk/resize/order` | 扩容磁盘：询价 / 下单 |
+| POST | `$base/disk/price` / `$base/disk/order` | 购买磁盘：询价 / 下单 |
+| POST | `$base/disk/resize` / `$base/disk/resize/order` | 扩容磁盘：询价 / 下单 |
 | GET | `$base/snapshot?page=1&limit=50` | 快照列表 |
 | POST | `$base/snapshot` | 创建快照 |
 | POST | `$base/snapshot/restore` | 还原快照 |
@@ -179,9 +179,10 @@
 | POST | `$base/backup_config/order` | 快照 / 备份额度调整下单 |
 | GET | `$base/traffic_package?page=1&limit=50` | 流量包列表（`idcsmart_flow_packet`） |
 | GET | `$base/vpc_network?page=1&limit=50` | VPC 网络列表 |
-| POST | `$base/vpc_network` | 创建 VPC 网络（或切换网络，带 `vpc_network_id`） |
+| POST | `$base/vpc_network` | 创建 VPC 网络 |
 | PUT | `$base/vpc_network/$id` | 重命名 VPC 网络 |
 | DELETE | `$base/vpc_network/$id` | 删除 VPC 网络 |
+| PUT | `$base/vpc_network` | 切换 VPC 网络（`vpc_network_id`） |
 | POST | `$base/nat_acl` | 创建 NAT 转发（端口转发） |
 | DELETE | `$base/nat_acl?nat_acl_id=$id` | 删除 NAT 转发 |
 | POST | `$base/nat_web` | 创建 NAT 建站 |
