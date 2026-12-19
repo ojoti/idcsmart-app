@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -31,6 +32,7 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -190,6 +192,40 @@ fun HostDetailScreen(
                         if (region.isNotBlank()) InfoRow("地区", region)
                     }
                     InfoRow("备注", host.notes.ifBlank { "无" })
+                }
+            }
+
+            val autoRenew = state.autoRenew
+            if (autoRenew != null && host.billingCycle != "onetime" && host.billingCycle != "on_demand") {
+                Card(Modifier.fillMaxWidth()) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("自动续费", style = MaterialTheme.typography.titleSmall)
+                            Text(
+                                "开启后产品到期时自动从余额扣费续费",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
+                        if (state.loadingAction == "auto_renew") {
+                            CircularProgressIndicator(
+                                modifier = Modifier
+                                    .padding(end = 8.dp)
+                                    .size(20.dp),
+                                strokeWidth = 2.dp,
+                            )
+                        }
+                        Switch(
+                            checked = autoRenew,
+                            onCheckedChange = { viewModel.setAutoRenew(it) },
+                            enabled = !busy,
+                        )
+                    }
                 }
             }
 

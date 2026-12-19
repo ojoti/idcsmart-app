@@ -23,6 +23,7 @@ private sealed interface AccountDest {
     data object Withdraw : AccountDest
     data object Recharge : AccountDest
     data class RechargePay(val orderId: Long) : AccountDest
+    data object CardRecharge : AccountDest
     data object CreditRecords : AccountDest
     data object TrafficWarning : AccountDest
     data object ApiKeys : AccountDest
@@ -58,7 +59,9 @@ fun AccountTab() {
             is AccountDest.CreditRecords,
             -> AccountDest.Balance
 
-            is AccountDest.RechargePay -> AccountDest.Recharge
+            is AccountDest.RechargePay,
+            is AccountDest.CardRecharge,
+            -> AccountDest.Recharge
             is AccountDest.CertificationForm -> AccountDest.Certification
             is AccountDest.CertificationPay -> AccountDest.CertificationForm(current.type)
             is AccountDest.SubAccountForm -> AccountDest.SubAccounts
@@ -113,6 +116,7 @@ fun AccountTab() {
         AccountDest.Recharge -> RechargeScreen(
             onBack = { dest = AccountDest.Balance },
             onCreated = { dest = AccountDest.RechargePay(it) },
+            onOpenCardRecharge = { dest = AccountDest.CardRecharge },
         )
 
         is AccountDest.RechargePay -> PayScreen(
@@ -121,6 +125,8 @@ fun AccountTab() {
             onPaid = { dest = AccountDest.Balance },
             successMessage = "充值成功，金额将自动到账。",
         )
+
+        AccountDest.CardRecharge -> CardRechargeScreen(onBack = { dest = AccountDest.Recharge })
 
         AccountDest.CreditRecords -> CreditRecordsScreen(onBack = { dest = AccountDest.Balance })
         AccountDest.TrafficWarning -> TrafficWarningScreen(onBack = { dest = AccountDest.Home })

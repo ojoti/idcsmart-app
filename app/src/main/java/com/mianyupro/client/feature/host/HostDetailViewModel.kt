@@ -25,6 +25,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.put
 import javax.inject.Inject
 
 data class HostDetailUiState(
@@ -42,6 +48,7 @@ data class HostDetailUiState(
     val convertDurations: List<ConversionDuration>? = null,
     val onDemandPrice: OnDemandPriceData? = null,
     val pendingOrderId: Long? = null,
+    val autoRenew: Boolean? = null,
     val message: String? = null,
 )
 
@@ -59,7 +66,7 @@ class HostDetailViewModel @Inject constructor(
     fun load(id: Long, module: String?, showLoading: Boolean = true) {
         viewModelScope.launch {
             if (showLoading) {
-                _state.update { it.copy(loading = true, module = module) }
+                _state.update { it.copy(loading = true, module = module, autoRenew = null) }
             } else {
                 _state.update { it.copy(module = module) }
             }
@@ -68,7 +75,10 @@ class HostDetailViewModel @Inject constructor(
                 val ipResp = runCatching { repository.api().hostIp(id) }.getOrNull()
                 val specificResp = runCatching { repository.api().specificInfo(id) }.getOrNull()
                 val promoResp = runCatching { repository.api().hostPromoCodes(id) }.getOrNull()
-                HostLoadBundle(hostResp, ipResp, specificResp, promoResp)
+                val autoRenewResp = runCatching {
+                    repository.api().getRaw("host/$id/renew/auto")
+                }.getOrNull()
+                HostLoadBundle(hostResp, ipResp, specificResp, promoResp, autoRenewResp)
             }.onSuccess { bundle ->
                 val hostResp = bundle.hostResp
                 if (hostResp.status == 200) {
@@ -86,6 +96,7 @@ class HostDetailViewModel @Inject constructor(
                                 ?.takeIf { r -> r.status == 200 }
                                 ?.data?.promoCodes.orEmpty(),
                             prefix = prefix,
+                            autoRenew = parseAutoRenew(bundle.autoRenewResp),
                         )
                     }
                 } else {
@@ -415,6 +426,38 @@ class HostDetailViewModel @Inject constructor(
 
     fun consumePendingOrder() = _state.update { it.copy(pendingOrderId = null) }
 
+    fun setAutoRenew(enabled: Boolean) {
+        val host = _state.value.host ?: return
+        if (_state.value.loadingAction != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingAction = "auto_renew") }
+            runCatching {
+                repository.api().putRaw(
+                    "host/${host.id}/renew/auto",
+                    buildJsonObject { put("status", if (enabled) 1 else 0) },
+                )
+            }.onSuccess { response ->
+                if (response.status == 200) {
+                    _state.update {
+                        it.copy(
+                            loadingAction = null,
+                            autoRenew = enabled,
+                            message = response.msg.ifBlank {
+                                if (enabled) "已开启自动续费" else "已关闭自动续费"
+                            },
+                        )
+                    }
+                } else {
+                    _state.update {
+                        it.copy(loadingAction = null, message = response.msg.ifBlank { "设置失败" })
+                    }
+                }
+            }.onFailure { e ->
+                _state.update { it.copy(loadingAction = null, message = actionError(e)) }
+            }
+        }
+    }
+
     fun clearMessage() = _state.update { it.copy(message = null) }
 
     private fun actionError(e: Throwable): String {
@@ -437,4 +480,16 @@ private data class HostLoadBundle(
     val ipResp: ApiResponse<HostIpData>?,
     val specificResp: ApiResponse<HostSpecificInfo>?,
     val promoResp: ApiResponse<PromoCodeHostData>?,
+    val autoRenewResp: ApiResponse<JsonElement>?,
 )
+
+private fun parseAutoRenew(resp: ApiResponse<JsonElement>?): Boolean? {
+    if (resp == null || resp.status != 200) return null
+    val obj = resp.data as? JsonObject ?: return null
+    val raw = (obj["status"] as? JsonPrimitive)?.contentOrNull ?: return null
+    return when (raw) {
+        "1", "true" -> true
+        "0", "false" -> false
+        else -> null
+    }
+}

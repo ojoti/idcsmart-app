@@ -4,10 +4,14 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mianyupro.client.core.account.AccountDetail
 import com.mianyupro.client.core.account.AccountRepository
+import com.mianyupro.client.core.account.AccountWrap
 import com.mianyupro.client.core.account.CommonConfig
 import com.mianyupro.client.core.commerce.CommerceRepository
 import com.mianyupro.client.core.commerce.Gateway
+import com.mianyupro.client.core.commerce.GatewayList
 import com.mianyupro.client.core.commerce.RechargeRequest
+import com.mianyupro.client.core.network.ApiResponse
+import com.mianyupro.client.core.plugin.PluginRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -16,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import javax.inject.Inject
@@ -30,6 +35,7 @@ data class RechargeUiState(
     val common: CommonConfig = CommonConfig(),
     val account: AccountDetail? = null,
     val gateways: List<Gateway> = emptyList(),
+    val cardRechargeEnabled: Boolean = false,
     val amount: String = "",
     val selectedGateway: String = "",
     val submitting: Boolean = false,
@@ -37,10 +43,18 @@ data class RechargeUiState(
     val createdOrderId: Long? = null,
 )
 
+private data class RechargeLoadBundle(
+    val common: ApiResponse<CommonConfig>,
+    val gateways: ApiResponse<GatewayList>,
+    val account: ApiResponse<AccountWrap>?,
+    val cardRechargeEnabled: Boolean,
+)
+
 @HiltViewModel
 class RechargeViewModel @Inject constructor(
     private val repository: AccountRepository,
     private val commerceRepository: CommerceRepository,
+    private val pluginRepository: PluginRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RechargeUiState())
@@ -56,24 +70,33 @@ class RechargeViewModel @Inject constructor(
                     val commonDef = async { accountApi.common() }
                     val gatewayDef = async { commerceApi.gateways() }
                     val accountDef = async { runCatching { accountApi.account() }.getOrNull() }
-                    Triple(commonDef.await(), gatewayDef.await(), accountDef.await())
+                    val cardConfigDef = async {
+                        runCatching { pluginRepository.api().cardRechargeConfig() }.getOrNull()
+                    }
+                    RechargeLoadBundle(
+                        common = commonDef.await(),
+                        gateways = gatewayDef.await(),
+                        account = accountDef.await(),
+                        cardRechargeEnabled = parseCardRechargeEnabled(cardConfigDef.await()),
+                    )
                 }
-            }.onSuccess { (commonResponse, gatewayResponse, accountResponse) ->
-                val common = commonResponse.data
-                if (commonResponse.status != 200 || common == null) {
+            }.onSuccess { bundle ->
+                val common = bundle.common.data
+                if (bundle.common.status != 200 || common == null) {
                     _state.update {
-                        it.copy(loading = false, message = commonResponse.msg.ifBlank { "加载失败" })
+                        it.copy(loading = false, message = bundle.common.msg.ifBlank { "加载失败" })
                     }
                     return@onSuccess
                 }
-                val gateways = gatewayResponse.data?.list.orEmpty()
+                val gateways = bundle.gateways.data?.list.orEmpty()
                 _state.update { current ->
                     val keep = current.selectedGateway.takeIf { name -> gateways.any { it.name == name } }
                     current.copy(
                         loading = false,
                         common = common,
-                        account = accountResponse?.data?.account,
+                        account = bundle.account?.data?.account,
                         gateways = gateways,
+                        cardRechargeEnabled = bundle.cardRechargeEnabled,
                         selectedGateway = keep ?: gateways.firstOrNull()?.name.orEmpty(),
                     )
                 }
@@ -142,4 +165,11 @@ class RechargeViewModel @Inject constructor(
             }
         }
     }
+}
+
+internal fun parseCardRechargeEnabled(resp: ApiResponse<JsonElement>?): Boolean {
+    if (resp == null || resp.status != 200) return false
+    val data = resp.data as? JsonObject ?: return false
+    val settings = data["settings"] as? JsonObject ?: return false
+    return settings.cardFlag("enable_card_recharge")
 }

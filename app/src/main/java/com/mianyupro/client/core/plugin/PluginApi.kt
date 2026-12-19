@@ -169,4 +169,13 @@ interface PluginApi {
         @Path("id") hostId: Long,
         @Body body: JsonObject,
     ): ApiResponse<JsonElement>
+
+    @GET("card_recharge/config")
+    suspend fun cardRechargeConfig(): ApiResponse<JsonElement>
+
+    @GET("card_recharge/records")
+    suspend fun cardRechargeRecords(@Query("limit") limit: Int = 20): ApiResponse<JsonElement>
+
+    @POST("card_recharge/redeem")
+    suspend fun cardRechargeRedeem(@Body body: JsonObject): ApiResponse<JsonElement>
 }
