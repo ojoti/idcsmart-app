@@ -60,6 +60,7 @@
 - 账户：资料、改密（旧密码/验证码）、换手机/邮箱、余额与冻结记录、操作密码、流量预警、API 密钥。
 - 工单（`idcsmart_ticket`）：类型、列表、详情、回复、附件上传、关闭。
 - 记录：消费记录、操作日志。
+- 开源 README（Fork 配置指南：站点地址、品牌资源、支付图标、构建发布）与 Apache-2.0 LICENSE。
 
 ### Phase 2 · 模块进阶 + 插件
 
@@ -99,7 +100,31 @@
 - 主题色：`res/values/colors.xml` + Compose 动态主题，默认深蓝 `#1F3A93` 系。
 - 各 Fork 自行替换，不改代码。
 
-### 4.3 HTTP 与网络安全
+### 4.3 支付图标自动匹配
+
+支付方式列表来自 `GET /console/v1/gateway`（余额为内置 `credit`）。图标不依赖站点配置的 base64 图片，App 内置图标库，按 gateway 的 `title`/`name` 关键词自动匹配：
+
+| 关键词（title/name，忽略大小写、中英文） | 图标 |
+|---|---|
+| 微信 / wechat / weixin / wx | 微信绿 |
+| 支付宝 / alipay / ali | 支付宝蓝 |
+| 余额 / credit / balance | 钱包 |
+| 银行 / 转账 / bank / transfer | 银行 |
+| 其他 | 通用支付 |
+
+匹配逻辑：先按 `name`（插件标识，如 `WxPay`、`AliPayDmf`）匹配，再按 `title` 匹配；均未命中回退通用图标。图标为内置矢量资源，Fork 者可替换 `res/drawable/gateway_*.xml`。规则集中在 `GatewayIconResolver`，新增图标只需加一条映射。
+
+## 4.4 开源使用文档（README 必含）
+
+README 必须按"Fork 三步走"写清楚，任何配置都能在文档里查到位置：
+
+1. **接入自己的站点**：改 `app/src/main/assets/app_config.json` 的 `base_url`、`site_name`；若站点改过 V10 加密配置，同步 `aes_key`/`aes_iv`。
+2. **换品牌**：`strings.xml` 的 `app_name`、`res/drawable` 的 logo 占位图、`colors.xml`/Compose 主题色、启动页；`gateway_*.xml` 换支付图标。
+3. **构建发布**：生成 keystore、`./gradlew assembleRelease`、`applicationId` 改名（可选）。
+
+另含：功能清单、截图、支持的服务端版本、常见问题（HTTP 明文、登录 IP 校验、操作密码、插件未安装时入口隐藏）、二次开发入口（GatewayIconResolver 等）。
+
+## 4.5 HTTP 与网络安全
 
 - 测试站为 HTTP，Android 9+ 默认禁止明文，需 `networkSecurityConfig`：`allow_cleartext=true` 时放开；Release 默认仍允许（大量 V10 站点为 HTTP），README 明确风险并建议 HTTPS。
 - 所有请求（含 WebView）禁用明文敏感日志；JWT 不写入日志。
