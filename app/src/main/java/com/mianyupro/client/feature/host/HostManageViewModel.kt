@@ -129,6 +129,8 @@ class HostManageViewModel @Inject constructor(
 
     fun vnc() = perform("${_state.value.prefix}/${_state.value.hostId}/vnc", emptyMap(), expectVnc = true)
 
+    fun restartVnc() = perform("${_state.value.prefix}/${_state.value.hostId}/vnc/start", emptyMap())
+
     fun resetPassword(password: String) =
         perform("${_state.value.prefix}/${_state.value.hostId}/reset_password", mapOf("password" to password))
 

@@ -72,6 +72,8 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 - [ ] 产品详情可查看专属优惠码（启用 promo_code 插件时）
 - [ ] 余额支付后订单状态变为已支付、产品正常开通
 - [ ] 云主机电源、重装、VNC 可用（操作密码已设置）
+- [ ] 云主机高级管理可用：磁盘挂载/卸载/扩容/购买、快照与备份创建/还原/删除、快照/备份额度调整、流量包查看、VPC 网络增删改与切换、NAT 转发/建站、附加 IP、防御升级、配置升级、套餐升降级、远程连接
+- [ ] 独立服务器高级管理可用：常用配置升级（IP/带宽/流量/防御/选配硬件）、防御升级、远程连接、重装状态查询、重启 VNC
 - [ ] 工单可创建、回复、关闭
 - [ ] 账户改密、换绑手机/邮箱可用
 - [ ] SSH 密钥可添加、编辑、删除
@@ -93,6 +95,8 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 | HTTP 请求被拒 | `allow_cleartext=true` 且 `network_security_config.xml` 允许明文 |
 | 异地登录被拦 | 站点开启登录 IP 校验，按弹窗完成安全验证 |
 | 云主机操作提示操作密码 | 在站点账户中设置操作密码后重试 |
+| 管理页看不到"高级管理" | 仅 mf_cloud / mf_dcim 模块实例提供；上游财务实例（remf_finance）不支持 |
+| 高级管理下单后跳转支付 | 正常流程：创建订单后在 App 内支付页完成支付，回到产品详情查看状态 |
 | 工单/公告入口缺失 | 服务端未安装对应插件 |
 | 停用/提现入口缺失或提示暂不可用 | 服务端未安装 idcsmart_refund / idcsmart_withdraw 插件 |
 | 优惠码不可用/无抵扣 | 服务端未启用 `public/plugins/addon/promo_code/` 优惠码插件 |

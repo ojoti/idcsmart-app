@@ -70,6 +70,7 @@ fun HostManageScreen(
     productId: Long,
     prefix: String,
     onBack: () -> Unit,
+    onAdvanced: () -> Unit,
     viewModel: HostManageViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -184,6 +185,40 @@ fun HostManageScreen(
                 }
             }
 
+            if (prefix == "remf_cloud" || prefix == "remf_dcim") {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onAdvanced),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Column(Modifier.weight(1f)) {
+                            Text("高级管理", style = MaterialTheme.typography.titleSmall)
+                            Spacer(Modifier.height(2.dp))
+                            Text(
+                                if (prefix == "remf_cloud") {
+                                    "磁盘、快照、备份、VPC/NAT、防御、配置升级等"
+                                } else {
+                                    "常用配置、防御升级、远程连接等"
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.secondary,
+                            )
+                        }
+                        Text(
+                            "进入",
+                            style = MaterialTheme.typography.labelLarge,
+                            color = MaterialTheme.colorScheme.primary,
+                        )
+                    }
+                }
+            }
+
             Card(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("电源与操作", style = MaterialTheme.typography.titleSmall)
@@ -247,6 +282,13 @@ fun HostManageScreen(
                         enabled = !state.busy,
                         modifier = Modifier.fillMaxWidth(),
                     ) { Text("退出救援模式") }
+                    if (prefix == "remf_dcim") {
+                        OutlinedButton(
+                            onClick = viewModel::restartVnc,
+                            enabled = !state.busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) { Text("重启 VNC") }
+                    }
                 }
             }
 

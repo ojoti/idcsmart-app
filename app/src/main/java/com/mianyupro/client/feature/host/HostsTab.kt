@@ -15,6 +15,7 @@ private sealed interface HostsDest {
     data object Catalog : HostsDest
     data class Detail(val id: Long, val module: String?) : HostsDest
     data class Manage(val hostId: Long, val productId: Long, val prefix: String) : HostsDest
+    data class Advanced(val hostId: Long, val productId: Long, val prefix: String) : HostsDest
     data class Upgrade(val hostId: Long, val productId: Long) : HostsDest
     data class Refund(val hostId: Long, val billingCycle: String) : HostsDest
     data class Pay(val orderId: Long, val hostId: Long) : HostsDest
@@ -36,6 +37,7 @@ fun HostsTab(
 
     BackHandler(enabled = dest != HostsDest.List && dest != HostsDest.Catalog) {
         dest = when (val current = dest) {
+            is HostsDest.Advanced -> HostsDest.Manage(current.hostId, current.productId, current.prefix)
             is HostsDest.Manage -> HostsDest.Detail(current.hostId, null)
             is HostsDest.Upgrade -> HostsDest.Detail(current.hostId, null)
             is HostsDest.Refund -> HostsDest.Detail(current.hostId, null)
@@ -73,6 +75,15 @@ fun HostsTab(
             productId = current.productId,
             prefix = current.prefix,
             onBack = { dest = HostsDest.Detail(current.hostId, null) },
+            onAdvanced = { dest = HostsDest.Advanced(current.hostId, current.productId, current.prefix) },
+        )
+
+        is HostsDest.Advanced -> HostAdvancedScreen(
+            hostId = current.hostId,
+            productId = current.productId,
+            prefix = current.prefix,
+            onBack = { dest = HostsDest.Manage(current.hostId, current.productId, current.prefix) },
+            onOrderCreated = { orderId -> dest = HostsDest.Pay(orderId, current.hostId) },
         )
 
         is HostsDest.Upgrade -> UpgradeScreen(

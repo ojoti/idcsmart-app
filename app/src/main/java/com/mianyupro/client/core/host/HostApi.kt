@@ -7,6 +7,7 @@ import kotlinx.serialization.json.JsonObject
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
 import retrofit2.http.POST
 import retrofit2.http.PUT
 import retrofit2.http.Path
@@ -124,4 +125,10 @@ interface HostApi {
 
     @POST
     suspend fun postRaw(@Url url: String, @Body body: JsonObject = JsonObject(emptyMap())): ApiResponse<JsonElement>
+
+    @PUT
+    suspend fun putRaw(@Url url: String, @Body body: JsonObject = JsonObject(emptyMap())): ApiResponse<JsonElement>
+
+    @HTTP(method = "DELETE", path = "", hasBody = true)
+    suspend fun deleteRaw(@Url url: String, @Body body: JsonObject = JsonObject(emptyMap())): ApiResponse<JsonElement>
 }
