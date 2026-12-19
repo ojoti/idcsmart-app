@@ -329,19 +329,3 @@ private fun HomeHostCard(host: IndexHost, onClick: () -> Unit) {
         }
     }
 }
-
-@Composable
-fun TicketsScreen() {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-    ) {
-        Text("工单", style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(8.dp))
-        Text(
-            "工单列表、详情与回复将在工单任务接入。",
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
-}
