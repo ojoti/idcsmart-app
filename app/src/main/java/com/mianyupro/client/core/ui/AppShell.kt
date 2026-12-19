@@ -20,9 +20,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.mianyupro.client.feature.account.AccountScreen
+import com.mianyupro.client.feature.commerce.OrdersTab
+import com.mianyupro.client.feature.commerce.ProductsTab
 import com.mianyupro.client.feature.home.HomeScreen
-import com.mianyupro.client.feature.home.OrdersScreen
-import com.mianyupro.client.feature.home.ProductsScreen
 import com.mianyupro.client.feature.home.TicketsScreen
 
 private data class TabItem(val label: String, val icon: ImageVector, val content: @Composable () -> Unit)
@@ -32,8 +32,8 @@ fun AppShell() {
     var selected by remember { mutableStateOf(0) }
     val tabs = listOf(
         TabItem("首页", Icons.Filled.Home) { HomeScreen() },
-        TabItem("产品", Icons.Filled.Dns) { ProductsScreen() },
-        TabItem("订单", Icons.Filled.ReceiptLong) { OrdersScreen() },
+        TabItem("产品", Icons.Filled.Dns) { ProductsTab() },
+        TabItem("订单", Icons.Filled.ReceiptLong) { OrdersTab() },
         TabItem("工单", Icons.Filled.SupportAgent) { TicketsScreen() },
         TabItem("我的", Icons.Filled.Person) { AccountScreen() },
     )
