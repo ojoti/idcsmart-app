@@ -18,3 +18,5 @@ keystore.properties
 Thumbs.db
 # local build log
 build.log
+# Kotlin Gradle plugin session dir
+.kotlin/

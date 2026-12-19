@@ -9,8 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import com.mianyupro.client.core.web.WebViewActivity
 import androidx.compose.ui.platform.LocalContext
+import com.mianyupro.client.core.web.WebViewActivity
 
 private sealed interface ProductsDest {
     data object Catalog : ProductsDest
@@ -21,7 +21,10 @@ private sealed interface ProductsDest {
 }
 
 @Composable
-fun ProductsTab() {
+fun CatalogFlow(
+    onExit: () -> Unit,
+    onOrderPaid: () -> Unit,
+) {
     var dest by remember { mutableStateOf<ProductsDest>(ProductsDest.Catalog) }
     val context = LocalContext.current
     val webLauncher = rememberLauncherForActivityResult(
@@ -32,13 +35,16 @@ fun ProductsTab() {
         webLauncher.launch(WebViewActivity.newIntent(context as Activity, url))
     }
 
-    BackHandler(enabled = dest != ProductsDest.Catalog) {
+    BackHandler {
         dest = when (val current = dest) {
             is ProductsDest.Config -> ProductsDest.Detail(current.id)
             is ProductsDest.Detail -> ProductsDest.Catalog
             ProductsDest.Cart -> ProductsDest.Catalog
             is ProductsDest.Pay -> ProductsDest.Catalog
-            ProductsDest.Catalog -> ProductsDest.Catalog
+            ProductsDest.Catalog -> {
+                onExit()
+                ProductsDest.Catalog
+            }
         }
     }
 
@@ -46,6 +52,7 @@ fun ProductsTab() {
         ProductsDest.Catalog -> CatalogScreen(
             onProductClick = { dest = ProductsDest.Detail(it) },
             onCartClick = { dest = ProductsDest.Cart },
+            onBack = onExit,
         )
 
         is ProductsDest.Detail -> ProductDetailScreen(
@@ -71,7 +78,7 @@ fun ProductsTab() {
         is ProductsDest.Pay -> PayScreen(
             orderId = current.orderId,
             onBack = { dest = ProductsDest.Catalog },
-            onPaid = { dest = ProductsDest.Catalog },
+            onPaid = onOrderPaid,
         )
     }
 }
