@@ -42,18 +42,33 @@ class PayViewModel @Inject constructor(
 
     fun load(id: Long) {
         orderId = id
+        pollJob?.cancel()
+        pollJob = null
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, message = null) }
+            _state.update {
+                it.copy(loading = true, message = null, paid = false, html = null, polling = false)
+            }
             runCatching {
                 val order = repository.api().order(id)
                 val gateways = repository.api().gateways()
                 order to gateways
             }.onSuccess { (orderResponse, gatewayResponse) ->
-                _state.update {
-                    it.copy(
+                val orderData = orderResponse.data?.order
+                val gateways = gatewayResponse.data?.list.orEmpty()
+                _state.update { current ->
+                    val selected = if (orderData?.type == "recharge") {
+                        current.selectedGateway.takeIf { name -> gateways.any { it.name == name } }
+                            ?: gateways.firstOrNull()?.name.orEmpty()
+                    } else {
+                        current.selectedGateway.takeIf { name ->
+                            name == "credit" || gateways.any { it.name == name }
+                        } ?: "credit"
+                    }
+                    current.copy(
                         loading = false,
-                        order = orderResponse.data?.order,
-                        gateways = gatewayResponse.data?.list.orEmpty(),
+                        order = orderData,
+                        gateways = gateways,
+                        selectedGateway = selected,
                     )
                 }
             }.onFailure { e ->
@@ -61,6 +76,8 @@ class PayViewModel @Inject constructor(
             }
         }
     }
+
+    fun consumePaid() = _state.update { it.copy(paid = false) }
 
     fun selectGateway(sign: String) = _state.update {
         it.copy(selectedGateway = sign)
@@ -70,6 +87,10 @@ class PayViewModel @Inject constructor(
         val s = _state.value
         val order = s.order ?: return
         if (s.paying || order.status != "Unpaid") return
+        if (s.selectedGateway.isBlank() || (order.type == "recharge" && s.selectedGateway == "credit")) {
+            _state.update { it.copy(message = "请选择支付方式") }
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(paying = true, message = null) }
             runCatching { repository.api().pay(PayRequest(order.id, s.selectedGateway)) }

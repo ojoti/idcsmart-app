@@ -19,7 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import com.mianyupro.client.feature.account.AccountScreen
+import com.mianyupro.client.feature.account.AccountTab
 import com.mianyupro.client.feature.commerce.OrdersTab
 import com.mianyupro.client.feature.home.HomeTab
 import com.mianyupro.client.feature.host.HostsTab
@@ -42,7 +42,7 @@ fun AppShell() {
         TabItem("产品", Icons.Filled.Dns) { HostsTab() },
         TabItem("订单", Icons.Filled.ReceiptLong) { OrdersTab() },
         TabItem("工单", Icons.Filled.SupportAgent) { TicketsTab() },
-        TabItem("我的", Icons.Filled.Person) { AccountScreen() },
+        TabItem("我的", Icons.Filled.Person) { AccountTab() },
     )
 
     Scaffold(

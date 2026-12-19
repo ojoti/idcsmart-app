@@ -111,12 +111,20 @@ class AuthRepository @Inject constructor(
         method: String,
         account: String,
         phoneCode: String? = null,
+        captcha: String? = null,
+        captchaToken: String? = null,
     ): ApiResponse<JsonElement> = when (method) {
         METHOD_EMAIL_CODE, "email" -> api().sendEmailCode(
-            CodeRequest(action = action, email = account),
+            CodeRequest(action = action, email = account, captcha = captcha, token = captchaToken),
         )
         else -> api().sendPhoneCode(
-            CodeRequest(action = action, phone = account, phoneCode = phoneCode),
+            CodeRequest(
+                action = action,
+                phone = account,
+                phoneCode = phoneCode,
+                captcha = captcha,
+                token = captchaToken,
+            ),
         )
     }
 

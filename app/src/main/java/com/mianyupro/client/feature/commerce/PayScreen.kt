@@ -52,6 +52,7 @@ fun PayScreen(
     orderId: Long,
     onBack: () -> Unit,
     onPaid: () -> Unit,
+    successMessage: String = "订单已支付，产品将自动开通。",
     viewModel: PayViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -141,12 +142,14 @@ fun PayScreen(
             Text("支付方式", style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(8.dp))
 
-            GatewayRow(
-                kind = GatewayKind.BALANCE,
-                title = "余额支付",
-                selected = state.selectedGateway == "credit",
-                onClick = { viewModel.selectGateway("credit") },
-            )
+            if (order.type != "recharge") {
+                GatewayRow(
+                    kind = GatewayKind.BALANCE,
+                    title = "余额支付",
+                    selected = state.selectedGateway == "credit",
+                    onClick = { viewModel.selectGateway("credit") },
+                )
+            }
             state.gateways.forEach { gateway ->
                 GatewayRow(
                     kind = GatewayIconResolver.resolve(gateway.name, gateway.title),
@@ -159,7 +162,8 @@ fun PayScreen(
             Spacer(Modifier.height(20.dp))
             Button(
                 onClick = viewModel::pay,
-                enabled = !state.paying && !state.polling && order.status == "Unpaid",
+                enabled = !state.paying && !state.polling && order.status == "Unpaid" &&
+                    state.selectedGateway.isNotBlank(),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 if (state.paying || state.polling) {
@@ -175,10 +179,11 @@ fun PayScreen(
         AlertDialog(
             onDismissRequest = {},
             title = { Text("支付成功") },
-            text = { Text("订单已支付，产品将自动开通。") },
+            text = { Text(successMessage) },
             confirmButton = {
                 TextButton(onClick = {
                     viewModel.clearMessage()
+                    viewModel.consumePaid()
                     onPaid()
                 }) { Text("完成") }
             },
