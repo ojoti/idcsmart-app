@@ -59,6 +59,25 @@
 - 接入建议：FCM / 厂商推送（或自建长连接）在 App 内新增对应的 Service/回调，把推送载荷解析为深链字符串（如 `idcsmart://ticket/123`）并传给 `MainActivity` 的 `onNewIntent` 同一套处理（`pendingDeepLink`），即可复用现有页面跳转。
 - 推送服务端需自行搭建（如服务端 Webhook / 定时任务把工单回复、订单变更、到期提醒推给推送网关）；`google-services.json`、厂商推送密钥等由 Fork 者自行申请，勿提交到仓库。
 
+## 3.6 界面效果（液态玻璃）
+
+App 启动时按设备性能自动选择液态玻璃档位，用户可在"我的 → 界面效果"手动覆盖。相关文件都在 `core/ui/glass/`：
+
+| 文件 | 作用 |
+|---|---|
+| `DevicePerformance.kt` | 采集设备型号、SoC、内存、核心数并判定档位 |
+| `GlassQuality.kt` | 档位与用户模式定义、`resolveGlassQuality` 合并自动降档 |
+| `GlassSettingsStore.kt` | DataStore 保存用户选择与自动降档次数 |
+| `GlassBackdrop.kt` | 全屏渐变网格背景（缓存为一张 `ImageBitmap`） |
+| `GlassSurface.kt` | 玻璃卡片（`RenderEffect` 模糊 + 折射放大 + 色散边缘 + 动态高光）与 `Card` 替身 |
+| `FrameMonitor.kt` | 启动后测平均帧时间，超过 24ms 触发自动降档 |
+
+- 想改分档规则：调整 `DevicePerformance.detect()`（阈值与 `FlagshipSocPrefixes` / `FlagshipModelKeywords` 列表）。
+- 想整体关闭玻璃：把 `core/ui/theme/Theme.kt` 中 `IdcTheme` 的默认 `glassQuality` 改为 `GlassQuality.LITE`，或让 `MainActivity` 固定传 `GlassQuality.LITE`。
+- 想改背景配色：`GlassBackdrop.kt` 的 `MeshBrand` / `MeshBrandLight` / `MeshTeal` / `MeshViolet` 与渐变色。
+- 页面卡片默认通过 `import com.mianyupro.client.core.ui.glass.Card` 接入；精简版会自动回退到 Material3 原生卡片。
+- 玻璃效果依赖 Android 12（API 31）以上的 `RenderEffect`，更低版本自动使用精简版。
+
 ## 4. 构建与签名
 
 ```bash
@@ -107,6 +126,7 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 - [ ] 应用锁可开启/关闭；退到后台再回来需指纹/面容/锁屏密码解锁（设备未设置锁屏密码时开关不可用）
 - [ ] 深链可用：`adb shell am start -a android.intent.action.VIEW -d "idcsmart://host/17"`（或 order/ticket/product）登录后直达对应详情页；配置 `deepLinkHost` 后 `https://域名/app/...` 同样生效
 - [ ] 平板 / 横屏（宽度 ≥ 600dp）显示左侧导航栏，竖屏显示底部导航，旋转屏幕不丢失当前 Tab
+- [ ] "我的 → 界面效果"可切换档位并即时生效；低端机默认精简版、旗舰机默认完整液态玻璃；卡顿设备会自动降档
 - [ ] HTTP/HTTPS 均按预期工作；Release 包无明文敏感日志
 
 ## 6. 常见问题
@@ -137,3 +157,4 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 - 新页面按 `feature/<模块>/` 新建 Screen + ViewModel，路由在 `core/ui/Routes.kt`。
 - 主壳与适配：`core/ui/AppShell.kt`（底部导航 / 宽屏 NavigationRail、深链分发）；应用锁：`core/auth/AppLockStore.kt` + `core/ui/AppLockScreen.kt`（DataStore 标记 + BiometricPrompt / 锁屏密码兜底）。
 - 深链解析：`core/ui/DeepLink.kt`（纯字符串解析，可单测）。
+- 界面效果：`core/ui/glass/`（档位判定、玻璃卡片、帧时间监测）；设置页 `feature/account/AppearanceScreen.kt`。

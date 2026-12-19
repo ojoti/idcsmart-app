@@ -18,7 +18,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Card
+import com.mianyupro.client.core.ui.glass.Card
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -54,6 +54,7 @@ import com.mianyupro.client.core.ui.formatTimestamp
 fun AccountScreen(
     onOpenProfile: () -> Unit,
     onOpenSecurity: () -> Unit,
+    onOpenAppearance: () -> Unit,
     onOpenBalance: () -> Unit,
     onOpenTransactions: () -> Unit,
     onOpenTrafficWarning: () -> Unit,
@@ -128,6 +129,12 @@ fun AccountScreen(
                             title = "安全设置",
                             subtitle = "修改密码、手机、邮箱、操作密码",
                             onClick = onOpenSecurity,
+                        )
+                        HorizontalDivider()
+                        MenuRow(
+                            title = "界面效果",
+                            subtitle = "液态玻璃档位，自动检测或手动指定",
+                            onClick = onOpenAppearance,
                         )
                         HorizontalDivider()
                         MenuRow(

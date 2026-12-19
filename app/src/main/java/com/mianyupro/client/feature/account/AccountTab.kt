@@ -15,6 +15,7 @@ private sealed interface AccountDest {
     data object Home : AccountDest
     data object Profile : AccountDest
     data object Security : AccountDest
+    data object Appearance : AccountDest
     data object Password : AccountDest
     data object Phone : AccountDest
     data object Email : AccountDest
@@ -73,6 +74,7 @@ fun AccountTab() {
         AccountDest.Home -> AccountScreen(
             onOpenProfile = { dest = AccountDest.Profile },
             onOpenSecurity = { dest = AccountDest.Security },
+            onOpenAppearance = { dest = AccountDest.Appearance },
             onOpenBalance = { dest = AccountDest.Balance },
             onOpenTransactions = { dest = AccountDest.Transactions },
             onOpenTrafficWarning = { dest = AccountDest.TrafficWarning },
@@ -98,6 +100,8 @@ fun AccountTab() {
             onOpenEmail = { dest = AccountDest.Email },
             onOpenOperatePassword = { dest = AccountDest.OperatePassword },
         )
+
+        AccountDest.Appearance -> AppearanceScreen(onBack = { dest = AccountDest.Home })
 
         AccountDest.Password -> PasswordChangeScreen(onBack = { dest = AccountDest.Security })
         AccountDest.Phone -> PhoneChangeScreen(onBack = { dest = AccountDest.Security })

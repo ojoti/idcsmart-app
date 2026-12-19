@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
@@ -13,7 +14,9 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarDefaults
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
@@ -27,8 +30,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.mianyupro.client.core.ui.glass.GlassBar
+import com.mianyupro.client.core.ui.glass.GlassQuality
+import com.mianyupro.client.core.ui.glass.LocalGlassQuality
 import com.mianyupro.client.feature.account.AccountTab
 import com.mianyupro.client.feature.commerce.OrdersTab
 import com.mianyupro.client.feature.home.HomeTab
@@ -109,17 +116,24 @@ fun AppShell(
         TabItem("我的", Icons.Filled.Person) { AccountTab() },
     )
 
+    val glassOn = LocalGlassQuality.current != GlassQuality.LITE
+
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         if (maxWidth >= WideLayoutBreakpoint) {
             Row(modifier = Modifier.fillMaxSize()) {
-                NavigationRail {
-                    tabs.forEachIndexed { index, tab ->
-                        NavigationRailItem(
-                            selected = selected == index,
-                            onClick = { selected = index },
-                            icon = { Icon(tab.icon, contentDescription = tab.label) },
-                            label = { Text(tab.label) },
-                        )
+                GlassBar(modifier = Modifier.fillMaxHeight()) {
+                    NavigationRail(
+                        modifier = Modifier.fillMaxHeight(),
+                        containerColor = if (glassOn) Color.Transparent else MaterialTheme.colorScheme.surface,
+                    ) {
+                        tabs.forEachIndexed { index, tab ->
+                            NavigationRailItem(
+                                selected = selected == index,
+                                onClick = { selected = index },
+                                icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                label = { Text(tab.label) },
+                            )
+                        }
                     }
                 }
                 Box(
@@ -133,14 +147,18 @@ fun AppShell(
         } else {
             Scaffold(
                 bottomBar = {
-                    NavigationBar {
-                        tabs.forEachIndexed { index, tab ->
-                            NavigationBarItem(
-                                selected = selected == index,
-                                onClick = { selected = index },
-                                icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                label = { Text(tab.label) },
-                            )
+                    GlassBar(modifier = Modifier.fillMaxWidth()) {
+                        NavigationBar(
+                            containerColor = if (glassOn) Color.Transparent else NavigationBarDefaults.containerColor,
+                        ) {
+                            tabs.forEachIndexed { index, tab ->
+                                NavigationBarItem(
+                                    selected = selected == index,
+                                    onClick = { selected = index },
+                                    icon = { Icon(tab.icon, contentDescription = tab.label) },
+                                    label = { Text(tab.label) },
+                                )
+                            }
                         }
                     }
                 },
