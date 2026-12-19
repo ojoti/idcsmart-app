@@ -3,6 +3,7 @@ package com.mianyupro.client.feature.account
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,9 +17,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -128,10 +131,36 @@ fun SecurityScreen(
                     )
                 }
             }
+            Card(Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("应用锁", style = MaterialTheme.typography.bodyLarge)
+                        Text(
+                            when {
+                                state.appLockEnabled -> "已开启，每次打开 App 需验证指纹、面容或锁屏密码"
+                                !state.appLockAvailable -> "设备未设置锁屏密码，暂不可用"
+                                else -> "开启后打开 App 时需验证指纹、面容或锁屏密码"
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                    Switch(
+                        checked = state.appLockEnabled,
+                        onCheckedChange = viewModel::setAppLock,
+                        enabled = state.appLockAvailable || state.appLockEnabled,
+                    )
+                }
+            }
             Text(
                 "请妥善保管您的账号密码与验证信息，避免向他人泄露。",
-                style = androidx.compose.material3.MaterialTheme.typography.bodySmall,
-                color = androidx.compose.material3.MaterialTheme.colorScheme.secondary,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.secondary,
             )
         }
     }

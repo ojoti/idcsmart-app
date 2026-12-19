@@ -4,6 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mianyupro.client.core.account.AccountDetail
 import com.mianyupro.client.core.account.AccountRepository
+import com.mianyupro.client.core.auth.AppLockStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -19,19 +20,29 @@ data class SecurityUiState(
     val account: AccountDetail? = null,
     val prohibited: Set<String> = emptySet(),
     val message: String? = null,
+    val appLockEnabled: Boolean = false,
+    val appLockAvailable: Boolean = true,
 )
 
 @HiltViewModel
 class SecurityViewModel @Inject constructor(
     private val repository: AccountRepository,
+    private val appLockStore: AppLockStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(SecurityUiState())
     val state: StateFlow<SecurityUiState> = _state.asStateFlow()
 
     fun load() {
+        _state.update {
+            it.copy(
+                loading = it.account == null,
+                message = null,
+                appLockEnabled = appLockStore.enabled.value,
+                appLockAvailable = appLockStore.isAvailable(),
+            )
+        }
         viewModelScope.launch {
-            _state.update { it.copy(loading = it.account == null, message = null) }
             runCatching {
                 val api = repository.api()
                 coroutineScope {
@@ -57,6 +68,24 @@ class SecurityViewModel @Inject constructor(
             }.onFailure { e ->
                 _state.update { it.copy(loading = false, message = e.message ?: "网络异常") }
             }
+        }
+    }
+
+    fun setAppLock(enabled: Boolean) {
+        val available = appLockStore.isAvailable()
+        if (enabled && !available) {
+            _state.update {
+                it.copy(appLockAvailable = false, message = "请先在系统设置中设置锁屏密码或录入指纹")
+            }
+            return
+        }
+        appLockStore.setEnabled(enabled)
+        _state.update {
+            it.copy(
+                appLockEnabled = enabled,
+                appLockAvailable = available,
+                message = if (enabled) "已开启应用锁" else "已关闭应用锁",
+            )
         }
     }
 

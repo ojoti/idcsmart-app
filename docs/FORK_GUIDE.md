@@ -87,6 +87,7 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 - [ ] 充值与余额记录、续费/升降级订单可正常创建并支付
 - [ ] 余额充值页出现"卡密充值"入口，卡密兑换成功、余额更新且充值记录正确（启用 idcsmart_card_recharge 插件并开启卡密充值功能时）
 - [ ] 公告、帮助中心、新闻动态可正常加载
+- [ ] 应用锁可开启/关闭；退到后台再回来需指纹/面容/锁屏密码解锁（设备未设置锁屏密码时开关不可用）
 - [ ] HTTP/HTTPS 均按预期工作；Release 包无明文敏感日志
 
 ## 6. 常见问题
