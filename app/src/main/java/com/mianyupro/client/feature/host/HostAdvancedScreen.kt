@@ -60,6 +60,7 @@ fun HostAdvancedScreen(
     prefix: String,
     onBack: () -> Unit,
     onOrderCreated: (Long) -> Unit,
+    onOpenFlowPackets: () -> Unit,
     viewModel: HostAdvancedViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -117,7 +118,7 @@ fun HostAdvancedScreen(
                     CircularProgressIndicator()
                 }
 
-                else -> AdvancedSectionContent(state, viewModel)
+                else -> AdvancedSectionContent(state, viewModel, onOpenFlowPackets)
             }
         }
     }
@@ -134,7 +135,7 @@ private fun sectionSubtitle(section: AdvancedSection, isCloud: Boolean): String 
     AdvancedSection.Snapshot -> "创建、还原、删除快照"
     AdvancedSection.Backup -> "创建、还原、删除备份"
     AdvancedSection.Quota -> "调整快照与备份数量"
-    AdvancedSection.Traffic -> "查看实例流量包"
+    AdvancedSection.Traffic -> "查看与购买实例流量包"
     AdvancedSection.Vpc -> "创建、重命名、切换与删除 VPC"
     AdvancedSection.NatAcl -> "端口转发规则"
     AdvancedSection.NatWeb -> "域名建站映射"
@@ -235,13 +236,17 @@ private fun AdvancedHub(state: HostAdvancedUiState, vm: HostAdvancedViewModel) {
 }
 
 @Composable
-private fun AdvancedSectionContent(state: HostAdvancedUiState, vm: HostAdvancedViewModel) {
+private fun AdvancedSectionContent(
+    state: HostAdvancedUiState,
+    vm: HostAdvancedViewModel,
+    onOpenFlowPackets: () -> Unit,
+) {
     when (state.section) {
         AdvancedSection.Disk -> DiskSection(state, vm)
         AdvancedSection.Snapshot -> BackupLikeSection(state, vm, backup = false)
         AdvancedSection.Backup -> BackupLikeSection(state, vm, backup = true)
         AdvancedSection.Quota -> QuotaSection(state, vm)
-        AdvancedSection.Traffic -> TrafficSection(state)
+        AdvancedSection.Traffic -> TrafficSection(state, onOpenFlowPackets)
         AdvancedSection.Vpc -> VpcSection(state, vm)
         AdvancedSection.NatAcl -> NatAclSection(state, vm)
         AdvancedSection.NatWeb -> NatWebSection(state, vm)
@@ -681,9 +686,12 @@ private fun QuotaSection(state: HostAdvancedUiState, vm: HostAdvancedViewModel) 
 }
 
 @Composable
-private fun TrafficSection(state: HostAdvancedUiState) {
+private fun TrafficSection(state: HostAdvancedUiState, onOpenFlowPackets: () -> Unit) {
     SectionColumn {
-        Text("流量包（${state.traffic.size}）", style = MaterialTheme.typography.titleSmall)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text("流量包（${state.traffic.size}）", style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Button(onClick = onOpenFlowPackets, enabled = !state.busy) { Text("购买流量包") }
+        }
         if (state.traffic.isEmpty()) {
             EmptyHint("暂无流量包")
         }

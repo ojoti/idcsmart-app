@@ -62,6 +62,7 @@ fun hostStatusColor(status: String): Color = when (status) {
 fun HostsScreen(
     onOpen: (HostItem) -> Unit,
     onOpenCatalog: (() -> Unit)? = null,
+    onOpenFlowPackets: (() -> Unit)? = null,
     viewModel: HostsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -80,6 +81,9 @@ fun HostsScreen(
             TopAppBar(
                 title = { Text("我的产品") },
                 actions = {
+                    if (onOpenFlowPackets != null) {
+                        TextButton(onClick = onOpenFlowPackets) { Text("流量包") }
+                    }
                     if (onOpenCatalog != null) {
                         TextButton(onClick = onOpenCatalog) { Text("订购") }
                     }

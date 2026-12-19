@@ -3,6 +3,7 @@ package com.mianyupro.client.core.plugin
 import com.mianyupro.client.core.network.ApiResponse
 import com.mianyupro.client.core.ticket.UploadResult
 import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
 import okhttp3.MultipartBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
@@ -150,4 +151,22 @@ interface PluginApi {
 
     @GET("certification/status")
     suspend fun certificationStatus(): ApiResponse<CertStatusData>
+
+    @GET("flow_packet/host")
+    suspend fun flowPacketHosts(): ApiResponse<JsonElement>
+
+    @GET("flow_packet/mine_grouped")
+    suspend fun flowPacketMineGrouped(@Query("host_id") hostId: Long? = null): ApiResponse<JsonElement>
+
+    @GET("flow_packet/captcha_status")
+    suspend fun flowPacketCaptchaStatus(): ApiResponse<JsonElement>
+
+    @GET("host/{id}/flow_packet")
+    suspend fun hostFlowPackets(@Path("id") hostId: Long): ApiResponse<JsonElement>
+
+    @POST("host/{id}/flow_packet_order")
+    suspend fun orderHostFlowPacket(
+        @Path("id") hostId: Long,
+        @Body body: JsonObject,
+    ): ApiResponse<JsonElement>
 }

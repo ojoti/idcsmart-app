@@ -9,6 +9,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.mianyupro.client.feature.commerce.CatalogFlow
 import com.mianyupro.client.feature.commerce.PayScreen
+import com.mianyupro.client.feature.flowpacket.FlowPacketScreen
 
 private sealed interface HostsDest {
     data object List : HostsDest
@@ -16,6 +17,12 @@ private sealed interface HostsDest {
     data class Detail(val id: Long, val module: String?) : HostsDest
     data class Manage(val hostId: Long, val productId: Long, val prefix: String) : HostsDest
     data class Advanced(val hostId: Long, val productId: Long, val prefix: String) : HostsDest
+    data class FlowPackets(
+        val hostId: Long?,
+        val hostLabel: String?,
+        val startBuy: Boolean,
+        val back: HostsDest,
+    ) : HostsDest
     data class Upgrade(val hostId: Long, val productId: Long) : HostsDest
     data class Refund(val hostId: Long, val billingCycle: String) : HostsDest
     data class Pay(val orderId: Long, val hostId: Long) : HostsDest
@@ -39,6 +46,7 @@ fun HostsTab(
         dest = when (val current = dest) {
             is HostsDest.Advanced -> HostsDest.Manage(current.hostId, current.productId, current.prefix)
             is HostsDest.Manage -> HostsDest.Detail(current.hostId, null)
+            is HostsDest.FlowPackets -> current.back
             is HostsDest.Upgrade -> HostsDest.Detail(current.hostId, null)
             is HostsDest.Refund -> HostsDest.Detail(current.hostId, null)
             is HostsDest.Pay -> HostsDest.Detail(current.hostId, null)
@@ -51,6 +59,7 @@ fun HostsTab(
         HostsDest.List -> HostsScreen(
             onOpen = { dest = HostsDest.Detail(it.id, it.module) },
             onOpenCatalog = { dest = HostsDest.Catalog },
+            onOpenFlowPackets = { dest = HostsDest.FlowPackets(null, null, false, HostsDest.List) },
         )
 
         HostsDest.Catalog -> CatalogFlow(
@@ -84,6 +93,17 @@ fun HostsTab(
             prefix = current.prefix,
             onBack = { dest = HostsDest.Manage(current.hostId, current.productId, current.prefix) },
             onOrderCreated = { orderId -> dest = HostsDest.Pay(orderId, current.hostId) },
+            onOpenFlowPackets = {
+                dest = HostsDest.FlowPackets(current.hostId, null, true, current)
+            },
+        )
+
+        is HostsDest.FlowPackets -> FlowPacketScreen(
+            presetHostId = current.hostId,
+            presetHostLabel = current.hostLabel,
+            startBuy = current.startBuy,
+            onBack = { dest = current.back },
+            onOrderCreated = { orderId, hostId -> dest = HostsDest.Pay(orderId, hostId) },
         )
 
         is HostsDest.Upgrade -> UpgradeScreen(
