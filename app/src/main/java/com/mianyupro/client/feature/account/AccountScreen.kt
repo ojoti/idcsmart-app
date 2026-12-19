@@ -66,6 +66,8 @@ fun AccountScreen(
     onOpenNews: () -> Unit,
     onOpenFeedback: () -> Unit,
     onOpenConsult: () -> Unit,
+    onOpenCertification: () -> Unit,
+    onOpenSubAccounts: () -> Unit,
     viewModel: AccountViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -126,6 +128,18 @@ fun AccountScreen(
                             title = "安全设置",
                             subtitle = "修改密码、手机、邮箱、操作密码",
                             onClick = onOpenSecurity,
+                        )
+                        HorizontalDivider()
+                        MenuRow(
+                            title = "实名认证",
+                            subtitle = "个人 / 企业实名认证",
+                            onClick = onOpenCertification,
+                        )
+                        HorizontalDivider()
+                        MenuRow(
+                            title = "子账户",
+                            subtitle = "创建和管理子账户，分配权限与可见产品",
+                            onClick = onOpenSubAccounts,
                         )
                     }
                 }

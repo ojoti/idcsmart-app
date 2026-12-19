@@ -32,6 +32,11 @@ private sealed interface AccountDest {
     data object Files : AccountDest
     data object Feedback : AccountDest
     data object Consult : AccountDest
+    data object Certification : AccountDest
+    data class CertificationForm(val type: String) : AccountDest
+    data class CertificationPay(val orderId: Long, val type: String) : AccountDest
+    data object SubAccounts : AccountDest
+    data class SubAccountForm(val id: Long? = null) : AccountDest
     data class Content(val entry: ContentEntry) : AccountDest
 }
 
@@ -40,7 +45,8 @@ fun AccountTab() {
     var dest by remember { mutableStateOf<AccountDest>(AccountDest.Home) }
 
     BackHandler(enabled = dest != AccountDest.Home) {
-        dest = when (dest) {
+        val current = dest
+        dest = when (current) {
             is AccountDest.Password,
             is AccountDest.Phone,
             is AccountDest.Email,
@@ -53,6 +59,9 @@ fun AccountTab() {
             -> AccountDest.Balance
 
             is AccountDest.RechargePay -> AccountDest.Recharge
+            is AccountDest.CertificationForm -> AccountDest.Certification
+            is AccountDest.CertificationPay -> AccountDest.CertificationForm(current.type)
+            is AccountDest.SubAccountForm -> AccountDest.SubAccounts
             else -> AccountDest.Home
         }
     }
@@ -73,6 +82,8 @@ fun AccountTab() {
             onOpenNews = { dest = AccountDest.Content(ContentEntry.NEWS) },
             onOpenFeedback = { dest = AccountDest.Feedback },
             onOpenConsult = { dest = AccountDest.Consult },
+            onOpenCertification = { dest = AccountDest.Certification },
+            onOpenSubAccounts = { dest = AccountDest.SubAccounts },
         )
 
         AccountDest.Profile -> ProfileEditScreen(onBack = { dest = AccountDest.Home })
@@ -120,6 +131,37 @@ fun AccountTab() {
         AccountDest.Files -> FileDownloadScreen(onBack = { dest = AccountDest.Home })
         AccountDest.Feedback -> FeedbackScreen(onBack = { dest = AccountDest.Home })
         AccountDest.Consult -> ConsultScreen(onBack = { dest = AccountDest.Home })
+
+        AccountDest.Certification -> CertificationScreen(
+            onBack = { dest = AccountDest.Home },
+            onStartForm = { dest = AccountDest.CertificationForm(it) },
+        )
+
+        is AccountDest.CertificationForm -> CertificationFormScreen(
+            type = current.type,
+            onBack = { dest = AccountDest.Certification },
+            onSubmitted = { dest = AccountDest.Certification },
+            onGoPay = { dest = AccountDest.CertificationPay(it, current.type) },
+        )
+
+        is AccountDest.CertificationPay -> PayScreen(
+            orderId = current.orderId,
+            onBack = { dest = AccountDest.CertificationForm(current.type) },
+            onPaid = { dest = AccountDest.CertificationForm(current.type) },
+            successMessage = "支付成功，请填写并提交实名认证资料。",
+        )
+
+        AccountDest.SubAccounts -> SubAccountsScreen(
+            onBack = { dest = AccountDest.Home },
+            onCreate = { dest = AccountDest.SubAccountForm(null) },
+            onEdit = { dest = AccountDest.SubAccountForm(it) },
+        )
+
+        is AccountDest.SubAccountForm -> SubAccountFormScreen(
+            accountId = current.id,
+            onBack = { dest = AccountDest.SubAccounts },
+            onSaved = { dest = AccountDest.SubAccounts },
+        )
 
         is AccountDest.Content -> ContentFlow(
             initial = current.entry,

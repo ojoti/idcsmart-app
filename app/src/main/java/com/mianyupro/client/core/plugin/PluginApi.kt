@@ -1,12 +1,16 @@
 package com.mianyupro.client.core.plugin
 
 import com.mianyupro.client.core.network.ApiResponse
+import com.mianyupro.client.core.ticket.UploadResult
 import kotlinx.serialization.json.JsonElement
+import okhttp3.MultipartBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -76,4 +80,74 @@ interface PluginApi {
 
     @POST("withdraw")
     suspend fun applyWithdraw(@Body request: WithdrawApplyRequest): ApiResponse<JsonElement>
+
+    @Multipart
+    @POST("upload")
+    suspend fun upload(@Part file: MultipartBody.Part): ApiResponse<UploadResult>
+
+    @GET("auth")
+    suspend fun authList(): ApiResponse<AuthListData>
+
+    @GET("module")
+    suspend fun moduleList(): ApiResponse<ModuleListData>
+
+    @GET("sub_account")
+    suspend fun subAccounts(
+        @Query("page") page: Int = 1,
+        @Query("limit") limit: Int = 50,
+    ): ApiResponse<SubAccountPage>
+
+    @GET("sub_account/{id}")
+    suspend fun subAccountDetail(@Path("id") id: Long): ApiResponse<SubAccountDetailWrap>
+
+    @POST("sub_account")
+    suspend fun createSubAccount(@Body request: SubAccountSaveRequest): ApiResponse<JsonElement>
+
+    @PUT("sub_account/{id}")
+    suspend fun updateSubAccount(
+        @Path("id") id: Long,
+        @Body request: SubAccountSaveRequest,
+    ): ApiResponse<JsonElement>
+
+    @DELETE("sub_account/{id}")
+    suspend fun deleteSubAccount(@Path("id") id: Long): ApiResponse<JsonElement>
+
+    @PUT("sub_account/{id}/status")
+    suspend fun updateSubAccountStatus(
+        @Path("id") id: Long,
+        @Body request: SubAccountStatusRequest,
+    ): ApiResponse<JsonElement>
+
+    @GET("certification/info")
+    suspend fun certificationInfo(): ApiResponse<CertificationInfo>
+
+    @GET("certification/plugin")
+    suspend fun certificationPlugins(): ApiResponse<CertPluginList>
+
+    @GET("certification/custom_fields")
+    suspend fun certificationCustomFields(
+        @Query("name") name: String,
+        @Query("type") type: String,
+    ): ApiResponse<CertCustomFieldData>
+
+    @POST("certification/person")
+    suspend fun certificationPerson(@Body request: CertPersonRequest): ApiResponse<JsonElement>
+
+    @POST("certification/company")
+    suspend fun certificationCompany(@Body request: CertCompanyRequest): ApiResponse<JsonElement>
+
+    @GET("certification/plugin/config")
+    suspend fun certificationPluginConfig(
+        @Query("name") name: String,
+        @Query("type") type: String,
+    ): ApiResponse<CertPluginConfig>
+
+    @POST("certification/plugin/order")
+    suspend fun certificationPluginOrder(@Body request: CertOrderRequest): ApiResponse<CertOrderData>
+
+    @GET("certification/auth")
+    suspend fun certificationAuth(): ApiResponse<CertAuthData>
+
+    @GET("certification/status")
+    suspend fun certificationStatus(): ApiResponse<CertStatusData>
 }

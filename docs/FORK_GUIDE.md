@@ -7,6 +7,7 @@
 - 服务端：IDCSMART V10（前台 `console/v1` 接口）。
 - 客户端环境：JDK 17、Android SDK（platform 35、build-tools 35.0.0）。
 - 你的站点至少启用：商品、订单、支付网关；如使用云主机/独立服务器，安装 mf_cloud / mf_dcim 模块；如需工单，安装 idcsmart_ticket 插件。
+- 可选扩展插件：自助停用/退款 `idcsmart_refund`、余额提现 `idcsmart_withdraw`、子账户 `idcsmart_sub_account`、实名认证 `idcsmart_certification`（实名认证还需在 `public/plugins/certification/<name>/` 启用至少一个认证接口插件，如智简魔方-芝麻信用）。
 
 ## 1. 站点地址与加密参数
 
@@ -73,6 +74,8 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 - [ ] SSH 密钥可添加、编辑、删除
 - [ ] 产品停用 / 退款申请可用（含安全验证与取消申请）
 - [ ] 余额提现可申请并查看记录
+- [ ] 子账户可创建、编辑、启用/停用、删除，权限与可见产品分配正确
+- [ ] 实名认证可提交（个人/企业，含图片上传与自定义资料项）；付费接口可下单支付，第三方验证页可打开并回跳刷新状态
 - [ ] 文件下载、意见反馈、方案咨询、首页产品搜索可用
 - [ ] 充值与余额记录、续费/升降级订单可正常创建并支付
 - [ ] 公告、帮助中心、新闻动态可正常加载
@@ -89,6 +92,7 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 | 云主机操作提示操作密码 | 在站点账户中设置操作密码后重试 |
 | 工单/公告入口缺失 | 服务端未安装对应插件 |
 | 停用/提现入口缺失或提示暂不可用 | 服务端未安装 idcsmart_refund / idcsmart_withdraw 插件 |
+| 子账户/实名认证提示暂不可用 | 服务端未安装 idcsmart_sub_account / idcsmart_certification 插件；实名认证还需在后台启用至少一个认证接口插件（public/plugins/certification/） |
 
 ## 7. 二次开发提示
 
