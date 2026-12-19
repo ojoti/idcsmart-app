@@ -1,0 +1,20 @@
+# Gradle / Android
+.gradle/
+build/
+*/build/
+local.properties
+*.iml
+.idea/
+captures/
+.externalNativeBuild/
+.cxx/
+
+# Signing (never commit)
+keystore/
+keystore.properties
+
+# OS
+.DS_Store
+Thumbs.db
+# local build log
+build.log

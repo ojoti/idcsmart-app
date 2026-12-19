@@ -1,0 +1,7 @@
+{
+  "base_url": "http://192.168.3.29/",
+  "site_name": "客户中心",
+  "aes_key": "idcsmart.finance",
+  "aes_iv": "9311019310287172",
+  "allow_cleartext": true
+}

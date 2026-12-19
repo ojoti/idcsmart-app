@@ -1,0 +1,34 @@
+IDC Client (com.mianyupro.client)
+Copyright 2026 contributors
+Licensed under the Apache License, Version 2.0.
+
+This product includes software developed by third parties:
+
+- AndroidX, Jetpack Compose, Material Components
+  Copyright The Android Open Source Project
+  Apache License 2.0
+
+- Retrofit, OkHttp, MockWebServer
+  Copyright Square, Inc.
+  Apache License 2.0
+
+- Kotlin, Kotlin Coroutines, kotlinx.serialization
+  Copyright JetBrains s.r.o.
+  Apache License 2.0
+
+- Dagger / Hilt
+  Copyright Google LLC
+  Apache License 2.0
+
+- Coil
+  Copyright Coil Contributors
+  Apache License 2.0
+
+- Android DataStore, Lifecycle, Navigation
+  Copyright The Android Open Source Project
+  Apache License 2.0
+
+The built-in payment icons (gateway_wechat, gateway_alipay) are stylized
+placeholders drawn for this project. "微信" and "支付宝" are trademarks of
+Tencent and Ant Group respectively; forks that ship official brand assets are
+responsible for complying with those trademark guidelines.

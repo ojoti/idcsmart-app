@@ -1,0 +1,92 @@
+# Fork 指南：把它变成你自己的 App
+
+本文完整说明从拿到源码到发布自己 App 的全部改动点，均无需改动业务代码。
+
+## 0. 前提
+
+- 服务端：IDCSMART V10（前台 `console/v1` 接口）。
+- 客户端环境：JDK 17、Android SDK（platform 35、build-tools 35.0.0）。
+- 你的站点至少启用：商品、订单、支付网关；如使用云主机/独立服务器，安装 mf_cloud / mf_dcim 模块；如需工单，安装 idcsmart_ticket 插件。
+
+## 1. 站点地址与加密参数
+
+编辑 `app/src/main/assets/app_config.json`：
+
+| 字段 | 说明 |
+|---|---|
+| `base_url` | 站点根地址，必须以 `/` 结尾（子目录部署写全，如 `https://example.com/idc/`） |
+| `site_name` | 显示在登录页与首页的站点名 |
+| `aes_key` / `aes_iv` | 与服务端 `config/idcsmart.php` 的 `aes.key` / `aes.iv` 一致（默认 `idcsmart.finance` / `9311019310287172`） |
+| `allow_cleartext` | HTTP 站点为 true；纯 HTTPS 建议 false |
+
+> 加密参数只影响登录密码提交（AES-128-CBC + Base64）。若登录一直提示"请输入密码"，先核对这里。
+
+## 2. 品牌替换
+
+| 项目 | 文件 | 说明 |
+|---|---|---|
+| 应用名 | `res/values/strings.xml` → `app_name` | 桌面显示名 |
+| Logo | `res/drawable/ic_logo_placeholder.xml` | 登录页与图标；可替换为你的 PNG（建议同时生成 mipmap 启动图标） |
+| 主色 | `core/ui/theme/Theme.kt` | Compose 主题色 |
+| 状态栏/背景 | `res/values/colors.xml` | 系统栏颜色 |
+| 包名 | `app/build.gradle.kts` | `namespace` 与 `applicationId`，上架前修改 |
+| 支付图标 | `res/drawable/gateway_*.xml` | 微信/支付宝/钱包/银行/通用 |
+
+## 3. 支付方式
+
+- App 从站点接口读取已启用的支付网关，余额支付标识为 `credit`。
+- 图标自动匹配：插件标识或标题含"微信/支付宝/余额/银行"即显示对应图标；规则在
+  `core/ui/gateway/GatewayIconResolver.kt`。
+- 三方支付以服务端返回的 HTML 表单在 WebView 中执行，并拦截 `alipays://`、`weixin://`
+  唤起手机上的支付 App；返回后轮询订单状态。
+- 如需调整图标或新增网关类型，见 README 的"支付图标"一节。
+
+## 4. 构建与签名
+
+```bash
+# 生成签名（保管好 jks 与密码，不要提交到仓库）
+keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
+  -keyalg RSA -keysize 2048 -validity 36500 \
+  -storepass <密码> -keypass <密码> -dname "CN=<你的名称>"
+
+# 写入 keystore.properties（已在 .gitignore）
+# storeFile=keystore/idcsmart-release.jks
+# storePassword=<密码>
+# keyAlias=idcsmart
+# keyPassword=<密码>
+
+./gradlew :app:assembleRelease
+```
+
+产物：`app/build/outputs/apk/release/app-release.apk`。
+
+> 仓库默认 `isMinifyEnabled = false`；如需混淆，开启后补充 keep 规则并回归支付/反射相关逻辑。
+
+## 5. 发布前自检
+
+- [ ] 登录/注册/找回密码可用
+- [ ] 商品可以配置并下单
+- [ ] 余额支付后订单状态变为已支付、产品正常开通
+- [ ] 云主机电源、重装、VNC 可用（操作密码已设置）
+- [ ] 工单可创建、回复、关闭
+- [ ] 账户改密、换绑手机/邮箱可用
+- [ ] HTTP/HTTPS 均按预期工作；Release 包无明文敏感日志
+
+## 6. 常见问题
+
+| 现象 | 处理 |
+|---|---|
+| 登录提示"请输入密码" | `aes_key/aes_iv` 与服务端不一致 |
+| 所有请求失败 | `base_url` 错误、站点未启动、或防火墙拦截 |
+| HTTP 请求被拒 | `allow_cleartext=true` 且 `network_security_config.xml` 允许明文 |
+| 异地登录被拦 | 站点开启登录 IP 校验，按弹窗完成安全验证 |
+| 云主机操作提示操作密码 | 在站点账户中设置操作密码后重试 |
+| 工单/公告入口缺失 | 服务端未安装对应插件 |
+
+## 7. 二次开发提示
+
+- 网络层：`core/network/ApiClient.kt`（统一超时与 401 处理）。
+- 认证：`core/auth/AuthRepository.kt`（登录参数、二次验证、验证码）。
+- 配置：`core/config/ConfigRepository.kt`（assets 配置 + Debug 地址覆盖）。
+- WebView：`core/web/WebViewActivity.kt`（Cookie 注入与 scheme 拦截）。
+- 新页面按 `feature/<模块>/` 新建 Screen + ViewModel，路由在 `core/ui/Routes.kt`。

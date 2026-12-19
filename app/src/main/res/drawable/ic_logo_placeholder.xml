@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 占位 Logo：Fork 者替换本文件为自己的品牌图标 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48">
+    <path
+        android:fillColor="#1F3A93"
+        android:pathData="M24,6C16,6 9.5,12.5 9.5,20.5c0,4.6 2,8.6 5.2,11.4C15,34.6 14,37.6 14,42h20c0,-4.4 -1,-7.4 -0.7,-10.1 3.2,-2.8 5.2,-6.8 5.2,-11.4C38.5,12.5 32,6 24,6z" />
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M17,22h14v3H17zM17,27h9v3h-9z" />
+</vector>

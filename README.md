@@ -1,0 +1,138 @@
+# 客户中心 · IDCSMART V10 安卓客户端
+
+面向 [IDCSMART V10](https://docs.idcsmart.com/docs/V10业务系统API) 业务系统的原生安卓客户端（Kotlin + Jetpack Compose）。
+一套代码可服务任意 V10 站点：**改配置、换品牌、重新打包**，即成为你自己的 App。
+
+- 开源协议：Apache License 2.0
+- 包名：`com.mianyupro.client`（可改）
+- 最低系统：Android 8.0（API 26）
+
+## 功能
+
+已规划 / 已实现（Phase 1）：
+- 登录（密码/验证码）、注册、找回密码、图形验证码、异地登录安全验证
+- 商品分组/列表/详情、配置选购、购物车、结算
+- 余额支付（`gateway=credit`）、支付宝/微信（WebView + App 唤起）、银行转账、充值
+- 订单列表/详情/删除/变更支付方式/交易记录
+- 产品列表/详情、续费、升降级
+- 云主机（mf_cloud）与独立服务器（mf_dcim）原生管理：开关机、重启、重装、重置密码、救援、VNC、监控
+- 账户资料、改密、余额记录、操作密码、API 密钥
+- 工单（idcsmart_ticket）：列表、详情、回复、附件、关闭
+- 支付图标按名称自动匹配（微信/支付宝/余额/银行）
+
+> 当前仓库处于 Phase 1 实施中，功能进度以 `docs/superpowers/plans/` 与实际代码为准。
+
+## 快速开始
+
+1. 安装 JDK 17 与 Android SDK（命令行即可，无需 Android Studio）：
+
+```bash
+# SDK 建议放在短路径，如 F:\android-sdk
+sdkmanager "platform-tools" "platforms;android-35" "build-tools;35.0.0"
+```
+
+2. 在 `local.properties` 写入本机 SDK 路径：
+
+```properties
+sdk.dir=F\:\\android-sdk
+```
+
+3. 构建：
+
+```bash
+./gradlew :app:assembleDebug     # 调试包
+./gradlew :app:assembleRelease   # 发布包（需先配置签名，见下）
+```
+
+## 接入自己的站点（三步）
+
+### 第一步：改站点地址
+
+编辑 `app/src/main/assets/app_config.json`：
+
+```json
+{
+  "base_url": "https://你的站点域名/",
+  "site_name": "你的站点名称",
+  "aes_key": "idcsmart.finance",
+  "aes_iv": "9311019310287172",
+  "allow_cleartext": true
+}
+```
+
+- `base_url` 必须以 `/` 结尾；站点部署在子目录时写完整路径，如 `https://example.com/idc/`。
+- `aes_key` / `aes_iv` 对应 V10 服务端 `config/idcsmart.php` 的 `aes` 配置。默认值与官方一致；若你的站点修改过，请同步。
+- `allow_cleartext`：站点是 HTTP 时保持 true；仅 HTTPS 时建议改 false（同时把 `app/src/main/res/xml/network_security_config.xml` 的 `cleartextTrafficPermitted` 改为 false）。
+
+调试小技巧：Debug 包在登录页**长按 Logo** 可临时修改服务器地址（保存于本机，不影响配置）。
+
+### 第二步：换品牌
+
+| 内容 | 位置 |
+|---|---|
+| 应用名 | `app/src/main/res/values/strings.xml` → `app_name` |
+| Logo / 启动图标 | `app/src/main/res/drawable/ic_logo_placeholder.xml`（矢量，可替换为 PNG/自适应图标） |
+| 主题色 | `app/src/main/java/com/mianyupro/client/core/ui/theme/Theme.kt`（Compose）与 `res/values/colors.xml`（系统栏/背景） |
+| 包名（可选） | `app/build.gradle.kts` 的 `namespace` 与 `applicationId` |
+
+### 第三步：打包发布
+
+生成签名（一次即可，务必备份 keystore 与密码）：
+
+```bash
+keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
+  -keyalg RSA -keysize 2048 -validity 36500 \
+  -storepass 你的密码 -keypass 你的密码 -dname "CN=Your Name"
+```
+
+在 `keystore.properties`（不入库）中填写：
+
+```properties
+storeFile=keystore/idcsmart-release.jks
+storePassword=你的密码
+keyAlias=idcsmart
+keyPassword=你的密码
+```
+
+然后 `./gradlew :app:assembleRelease`，产物在 `app/build/outputs/apk/release/`。
+
+## 支付图标会自动匹配
+
+支付方式列表来自站点接口，App 内置图标库按名称自动识别，无需在后台配置图标。规则在
+`core/ui/gateway/GatewayIconResolver.kt`：
+
+| 关键词（插件标识 name 或标题 title） | 图标 |
+|---|---|
+| `wx` / `wechat` / `weixin` / `微信` | 微信绿 |
+| `ali` / `alipay` / `支付宝` | 支付宝蓝 |
+| `credit` / `balance` / `余额` | 钱包 |
+| `bank` / `transfer` / `银行` / `转账` | 银行 |
+| 其他 | 通用支付 |
+
+- 匹配顺序：先看插件标识（如 `WxPay`、`AliPayDmf`），再看显示标题。
+- 换图标：替换 `app/src/main/res/drawable/gateway_*.xml`（或换成 PNG 并改 `GatewayIcon.kt` 引用）。
+- 新增网关：在 `GatewayIconResolver` 的关键词列表加一行即可。
+
+## 常见问题
+
+- **登录提示"请输入密码"**：接口要求密码 AES 加密后提交，本 App 已内置；该提示通常表示 `aes_key/aes_iv` 与服务端不一致。
+- **HTTP 站点请求失败**：确认 `allow_cleartext=true` 且 `networkSecurity_config.xml` 允许明文；正式环境建议开启 HTTPS。
+- **异地登录要验证**：站点开启了登录 IP 校验时，App 会弹出安全验证（操作密码/邮箱码/手机码）。
+- **敏感操作提示操作密码**：云主机电源/重装/重置密码等接口要求操作密码；在"我的-安全设置"设置后再操作。
+- **某些入口看不到**：插件（工单/公告/帮助等）未安装时对应功能不会出现，属正常现象。
+- **VNC**：VNC 画面由模块自带网页提供，App 通过内置 WebView 承载，这是唯一依赖网页的功能。
+
+## 目录结构
+
+```
+app/src/main/java/com/mianyupro/client/
+  core/       网络、认证、配置、UI 基础、WebView、支付图标
+  feature/    认证、首页、商品、购物车、支付、订单、产品、工单、账户
+docs/         设计文档与实施计划（superpowers）
+tools/        本机环境脚本
+```
+
+## 协议
+
+Apache License 2.0，见 `LICENSE`。第三方组件许可见 `NOTICE`。
+本项目与 IDCSMART 官方无隶属关系，使用前请确认你的站点授权与合规要求。

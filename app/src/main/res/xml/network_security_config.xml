@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- V10 站点大量使用 HTTP；如需强制 HTTPS 将 cleartextTrafficPermitted 改为 false -->
+    <base-config cleartextTrafficPermitted="true" />
+</network-security-config>

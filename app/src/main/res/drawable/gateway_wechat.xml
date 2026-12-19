@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 微信风格占位图标，可替换为官方素材 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp" android:height="24dp"
+    android:viewportWidth="48" android:viewportHeight="48">
+    <path android:fillColor="#07C160"
+        android:pathData="M24,4a20,20 0 1,0 0,40a20,20 0 1,0 0,-40" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M15,18a7,6 0 1,0 14,0a7,6 0 1,0 -14,0" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M25,27a6,5 0 1,0 12,0a6,5 0 1,0 -12,0" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M14,23l-3,5l6,-2z" />
+    <path android:fillColor="#FFFFFF"
+        android:pathData="M34,31l3,4l-5,-1z" />
+</vector>
