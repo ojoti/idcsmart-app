@@ -1,0 +1,5 @@
+blank_issues_enabled: false
+contact_links:
+  - name: IDCSMART V10 业务系统 API 文档
+    url: https://docs.idcsmart.com/docs/V10业务系统API
+    about: 接口、插件与服务端能力相关问题可先查阅官方文档

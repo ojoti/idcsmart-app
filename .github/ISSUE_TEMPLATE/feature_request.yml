@@ -1,0 +1,34 @@
+name: 功能建议
+description: 建议一个新功能或插件适配
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: 使用场景 / 要解决的问题
+    validations:
+      required: true
+  - type: textarea
+    id: solution
+    attributes:
+      label: 期望的方案
+      description: 例如希望出现在哪个页面、交互流程、对应的站点接口或插件
+    validations:
+      required: true
+  - type: input
+    id: api
+    attributes:
+      label: 相关服务端接口 / 插件
+      placeholder: 例如 console/v1/xxx（idcsmart_xxx 插件）
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: 备选方案 / 补充信息
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: 确认
+      options:
+        - label: 我已经搜索过现有 Issue，没有重复建议
+          required: true
