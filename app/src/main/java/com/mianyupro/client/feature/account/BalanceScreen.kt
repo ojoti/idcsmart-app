@@ -46,6 +46,7 @@ import com.mianyupro.client.core.ui.formatTimestamp
 fun BalanceScreen(
     onBack: () -> Unit,
     onRecharge: () -> Unit,
+    onWithdraw: () -> Unit,
     onCreditRecords: () -> Unit,
     viewModel: BalanceViewModel = hiltViewModel(),
 ) {
@@ -138,19 +139,22 @@ fun BalanceScreen(
                             Button(onClick = onRecharge, modifier = Modifier.weight(1f)) {
                                 Text("充值")
                             }
-                            OutlinedButton(onClick = onCreditRecords, modifier = Modifier.weight(1f)) {
-                                Text("余额变更记录")
+                            OutlinedButton(onClick = onWithdraw, modifier = Modifier.weight(1f)) {
+                                Text("提现")
                             }
                         }
                     } else {
-                        OutlinedButton(onClick = onCreditRecords, modifier = Modifier.fillMaxWidth()) {
-                            Text("余额变更记录")
+                        OutlinedButton(onClick = onWithdraw, modifier = Modifier.fillMaxWidth()) {
+                            Text("提现")
                         }
                         Text(
                             "站点当前未开启在线充值。",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.secondary,
                         )
+                    }
+                    OutlinedButton(onClick = onCreditRecords, modifier = Modifier.fillMaxWidth()) {
+                        Text("余额变更记录")
                     }
                 }
             }

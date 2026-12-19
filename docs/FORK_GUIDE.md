@@ -71,6 +71,8 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 - [ ] 工单可创建、回复、关闭
 - [ ] 账户改密、换绑手机/邮箱可用
 - [ ] SSH 密钥可添加、编辑、删除
+- [ ] 产品停用 / 退款申请可用（含安全验证与取消申请）
+- [ ] 余额提现可申请并查看记录
 - [ ] 文件下载、意见反馈、方案咨询、首页产品搜索可用
 - [ ] 充值与余额记录、续费/升降级订单可正常创建并支付
 - [ ] 公告、帮助中心、新闻动态可正常加载
@@ -86,6 +88,7 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 | 异地登录被拦 | 站点开启登录 IP 校验，按弹窗完成安全验证 |
 | 云主机操作提示操作密码 | 在站点账户中设置操作密码后重试 |
 | 工单/公告入口缺失 | 服务端未安装对应插件 |
+| 停用/提现入口缺失或提示暂不可用 | 服务端未安装 idcsmart_refund / idcsmart_withdraw 插件 |
 
 ## 7. 二次开发提示
 

@@ -16,6 +16,7 @@ private sealed interface HostsDest {
     data class Detail(val id: Long, val module: String?) : HostsDest
     data class Manage(val hostId: Long, val productId: Long, val prefix: String) : HostsDest
     data class Upgrade(val hostId: Long, val productId: Long) : HostsDest
+    data class Refund(val hostId: Long, val billingCycle: String) : HostsDest
     data class Pay(val orderId: Long, val hostId: Long) : HostsDest
 }
 
@@ -37,6 +38,7 @@ fun HostsTab(
         dest = when (val current = dest) {
             is HostsDest.Manage -> HostsDest.Detail(current.hostId, null)
             is HostsDest.Upgrade -> HostsDest.Detail(current.hostId, null)
+            is HostsDest.Refund -> HostsDest.Detail(current.hostId, null)
             is HostsDest.Pay -> HostsDest.Detail(current.hostId, null)
             is HostsDest.Detail -> HostsDest.List
             else -> HostsDest.List
@@ -63,6 +65,7 @@ fun HostsTab(
             },
             onPay = { orderId -> dest = HostsDest.Pay(orderId, current.id) },
             onUpgrade = { hostId, productId -> dest = HostsDest.Upgrade(hostId, productId) },
+            onRefund = { hostId, billingCycle -> dest = HostsDest.Refund(hostId, billingCycle) },
         )
 
         is HostsDest.Manage -> HostManageScreen(
@@ -78,6 +81,12 @@ fun HostsTab(
             onOrderCreated = { orderId ->
                 dest = HostsDest.Pay(orderId, current.hostId)
             },
+        )
+
+        is HostsDest.Refund -> RefundScreen(
+            hostId = current.hostId,
+            billingCycle = current.billingCycle,
+            onBack = { dest = HostsDest.Detail(current.hostId, null) },
         )
 
         is HostsDest.Pay -> PayScreen(

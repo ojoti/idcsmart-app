@@ -20,6 +20,7 @@ private sealed interface AccountDest {
     data object Email : AccountDest
     data object OperatePassword : AccountDest
     data object Balance : AccountDest
+    data object Withdraw : AccountDest
     data object Recharge : AccountDest
     data class RechargePay(val orderId: Long) : AccountDest
     data object CreditRecords : AccountDest
@@ -47,6 +48,7 @@ fun AccountTab() {
             -> AccountDest.Security
 
             is AccountDest.Recharge,
+            is AccountDest.Withdraw,
             is AccountDest.CreditRecords,
             -> AccountDest.Balance
 
@@ -91,8 +93,11 @@ fun AccountTab() {
         AccountDest.Balance -> BalanceScreen(
             onBack = { dest = AccountDest.Home },
             onRecharge = { dest = AccountDest.Recharge },
+            onWithdraw = { dest = AccountDest.Withdraw },
             onCreditRecords = { dest = AccountDest.CreditRecords },
         )
+
+        AccountDest.Withdraw -> WithdrawScreen(onBack = { dest = AccountDest.Balance })
 
         AccountDest.Recharge -> RechargeScreen(
             onBack = { dest = AccountDest.Balance },

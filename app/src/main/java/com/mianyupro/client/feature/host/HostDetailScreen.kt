@@ -60,6 +60,7 @@ fun HostDetailScreen(
     onManage: (hostId: Long, productId: Long, prefix: String) -> Unit,
     onPay: (Long) -> Unit,
     onUpgrade: (hostId: Long, productId: Long) -> Unit,
+    onRefund: (hostId: Long, billingCycle: String) -> Unit,
     viewModel: HostDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -241,6 +242,8 @@ fun HostDetailScreen(
             val canAutoRelease = cycle == "on_demand" &&
                 status == "Active" &&
                 (onDemand?.clientAutoDelete ?: 0) == 1
+            val canRefund = status == "Active" || status == "Pending" ||
+                (cycle == "on_demand" && status == "Grace")
 
             if (canRenew) {
                 OutlinedButton(
@@ -276,6 +279,13 @@ fun HostDetailScreen(
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("自动释放设置") }
+            }
+            if (canRefund) {
+                OutlinedButton(
+                    onClick = { onRefund(host.id, cycle) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("停用 / 退款") }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
