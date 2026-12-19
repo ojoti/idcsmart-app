@@ -12,6 +12,7 @@ import com.mianyupro.client.feature.content.ContentFlow
 private sealed interface HomeDest {
     data object Home : HomeDest
     data object Catalog : HomeDest
+    data object Search : HomeDest
     data class Content(
         val entry: ContentEntry,
         val announcementId: Long? = null,
@@ -24,6 +25,7 @@ fun HomeTab(
     onOpenOrders: () -> Unit,
     onOpenTickets: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenHost: (Long) -> Unit,
 ) {
     var dest by remember { mutableStateOf<HomeDest>(HomeDest.Home) }
     when (val current = dest) {
@@ -33,6 +35,7 @@ fun HomeTab(
             onOpenOrders = onOpenOrders,
             onOpenTickets = onOpenTickets,
             onOpenAccount = onOpenAccount,
+            onOpenSearch = { dest = HomeDest.Search },
             onOpenAnnouncements = { dest = HomeDest.Content(ContentEntry.ANNOUNCEMENTS) },
             onOpenAnnouncement = { id ->
                 dest = HomeDest.Content(ContentEntry.ANNOUNCEMENTS, id)
@@ -46,6 +49,11 @@ fun HomeTab(
                 dest = HomeDest.Home
                 onOpenOrders()
             },
+        )
+
+        HomeDest.Search -> GlobalSearchScreen(
+            onBack = { dest = HomeDest.Home },
+            onOpenHost = onOpenHost,
         )
 
         is HomeDest.Content -> ContentFlow(

@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Dns
 import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingCart
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Button
@@ -58,6 +59,7 @@ fun HomeScreen(
     onOpenOrders: () -> Unit,
     onOpenTickets: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenSearch: () -> Unit,
     onOpenAnnouncements: () -> Unit,
     onOpenAnnouncement: (Long) -> Unit,
     onOpenHelp: () -> Unit,
@@ -104,6 +106,32 @@ fun HomeScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item {
+                Card(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clickable(onClick = onOpenSearch),
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.secondary,
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            "搜索我的产品（名称 / ID）",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.secondary,
+                        )
+                    }
+                }
+            }
             item {
                 AccountCard(
                     account = state.account,

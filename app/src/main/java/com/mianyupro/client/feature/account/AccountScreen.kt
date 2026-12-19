@@ -58,10 +58,14 @@ fun AccountScreen(
     onOpenTransactions: () -> Unit,
     onOpenTrafficWarning: () -> Unit,
     onOpenApiKeys: () -> Unit,
+    onOpenSshKeys: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenFiles: () -> Unit,
     onOpenHelp: () -> Unit,
     onOpenAnnouncements: () -> Unit,
     onOpenNews: () -> Unit,
+    onOpenFeedback: () -> Unit,
+    onOpenConsult: () -> Unit,
     viewModel: AccountViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -156,6 +160,12 @@ fun AccountScreen(
                         )
                         HorizontalDivider()
                         MenuRow(
+                            title = "SSH 密钥",
+                            subtitle = "管理重装系统时使用的 SSH 公钥",
+                            onClick = onOpenSshKeys,
+                        )
+                        HorizontalDivider()
+                        MenuRow(
                             title = "操作日志",
                             subtitle = "查看系统与 API 操作日志",
                             onClick = onOpenLogs,
@@ -166,6 +176,12 @@ fun AccountScreen(
             item {
                 Card(Modifier.fillMaxWidth()) {
                     Column {
+                        MenuRow(
+                            title = "文件下载",
+                            subtitle = "下载站点提供的安装包与资料",
+                            onClick = onOpenFiles,
+                        )
+                        HorizontalDivider()
                         MenuRow(
                             title = "帮助中心",
                             subtitle = "常见问题与使用文档",
@@ -182,6 +198,18 @@ fun AccountScreen(
                             title = "新闻动态",
                             subtitle = "了解产品与行业资讯",
                             onClick = onOpenNews,
+                        )
+                        HorizontalDivider()
+                        MenuRow(
+                            title = "意见反馈",
+                            subtitle = "提交建议或使用中遇到的问题",
+                            onClick = onOpenFeedback,
+                        )
+                        HorizontalDivider()
+                        MenuRow(
+                            title = "方案咨询",
+                            subtitle = "咨询定制方案与商务合作",
+                            onClick = onOpenConsult,
                         )
                     }
                 }

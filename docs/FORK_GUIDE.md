@@ -70,6 +70,8 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 - [ ] 云主机电源、重装、VNC 可用（操作密码已设置）
 - [ ] 工单可创建、回复、关闭
 - [ ] 账户改密、换绑手机/邮箱可用
+- [ ] SSH 密钥可添加、编辑、删除
+- [ ] 文件下载、意见反馈、方案咨询、首页产品搜索可用
 - [ ] 充值与余额记录、续费/升降级订单可正常创建并支付
 - [ ] 公告、帮助中心、新闻动态可正常加载
 - [ ] HTTP/HTTPS 均按预期工作；Release 包无明文敏感日志

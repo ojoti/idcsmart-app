@@ -30,6 +30,7 @@ private data class TabItem(val label: String, val icon: ImageVector, val content
 @Composable
 fun AppShell() {
     var selected by remember { mutableStateOf(0) }
+    var pendingHostId by remember { mutableStateOf<Long?>(null) }
     val tabs = listOf(
         TabItem("首页", Icons.Filled.Home) {
             HomeTab(
@@ -37,9 +38,18 @@ fun AppShell() {
                 onOpenOrders = { selected = 2 },
                 onOpenTickets = { selected = 3 },
                 onOpenAccount = { selected = 4 },
+                onOpenHost = { hostId ->
+                    pendingHostId = hostId
+                    selected = 1
+                },
             )
         },
-        TabItem("产品", Icons.Filled.Dns) { HostsTab() },
+        TabItem("产品", Icons.Filled.Dns) {
+            HostsTab(
+                openHostId = pendingHostId,
+                onOpenHostConsumed = { pendingHostId = null },
+            )
+        },
         TabItem("订单", Icons.Filled.ReceiptLong) { OrdersTab() },
         TabItem("工单", Icons.Filled.SupportAgent) { TicketsTab() },
         TabItem("我的", Icons.Filled.Person) { AccountTab() },

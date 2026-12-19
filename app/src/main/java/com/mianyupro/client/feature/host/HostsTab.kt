@@ -2,6 +2,7 @@ package com.mianyupro.client.feature.host
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -19,8 +20,18 @@ private sealed interface HostsDest {
 }
 
 @Composable
-fun HostsTab() {
+fun HostsTab(
+    openHostId: Long? = null,
+    onOpenHostConsumed: () -> Unit = {},
+) {
     var dest by remember { mutableStateOf<HostsDest>(HostsDest.List) }
+
+    LaunchedEffect(openHostId) {
+        if (openHostId != null) {
+            dest = HostsDest.Detail(openHostId, null)
+            onOpenHostConsumed()
+        }
+    }
 
     BackHandler(enabled = dest != HostsDest.List && dest != HostsDest.Catalog) {
         dest = when (val current = dest) {

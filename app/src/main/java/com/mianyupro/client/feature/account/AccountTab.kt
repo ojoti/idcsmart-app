@@ -9,6 +9,7 @@ import androidx.compose.runtime.setValue
 import com.mianyupro.client.feature.commerce.PayScreen
 import com.mianyupro.client.feature.content.ContentEntry
 import com.mianyupro.client.feature.content.ContentFlow
+import com.mianyupro.client.feature.content.FileDownloadScreen
 
 private sealed interface AccountDest {
     data object Home : AccountDest
@@ -24,8 +25,12 @@ private sealed interface AccountDest {
     data object CreditRecords : AccountDest
     data object TrafficWarning : AccountDest
     data object ApiKeys : AccountDest
+    data object SshKeys : AccountDest
     data object Transactions : AccountDest
     data object Logs : AccountDest
+    data object Files : AccountDest
+    data object Feedback : AccountDest
+    data object Consult : AccountDest
     data class Content(val entry: ContentEntry) : AccountDest
 }
 
@@ -58,10 +63,14 @@ fun AccountTab() {
             onOpenTransactions = { dest = AccountDest.Transactions },
             onOpenTrafficWarning = { dest = AccountDest.TrafficWarning },
             onOpenApiKeys = { dest = AccountDest.ApiKeys },
+            onOpenSshKeys = { dest = AccountDest.SshKeys },
             onOpenLogs = { dest = AccountDest.Logs },
+            onOpenFiles = { dest = AccountDest.Files },
             onOpenHelp = { dest = AccountDest.Content(ContentEntry.HELP) },
             onOpenAnnouncements = { dest = AccountDest.Content(ContentEntry.ANNOUNCEMENTS) },
             onOpenNews = { dest = AccountDest.Content(ContentEntry.NEWS) },
+            onOpenFeedback = { dest = AccountDest.Feedback },
+            onOpenConsult = { dest = AccountDest.Consult },
         )
 
         AccountDest.Profile -> ProfileEditScreen(onBack = { dest = AccountDest.Home })
@@ -100,8 +109,12 @@ fun AccountTab() {
         AccountDest.CreditRecords -> CreditRecordsScreen(onBack = { dest = AccountDest.Balance })
         AccountDest.TrafficWarning -> TrafficWarningScreen(onBack = { dest = AccountDest.Home })
         AccountDest.ApiKeys -> ApiKeysScreen(onBack = { dest = AccountDest.Home })
+        AccountDest.SshKeys -> SshKeysScreen(onBack = { dest = AccountDest.Home })
         AccountDest.Transactions -> TransactionsScreen(onBack = { dest = AccountDest.Home })
         AccountDest.Logs -> LogsScreen(onBack = { dest = AccountDest.Home })
+        AccountDest.Files -> FileDownloadScreen(onBack = { dest = AccountDest.Home })
+        AccountDest.Feedback -> FeedbackScreen(onBack = { dest = AccountDest.Home })
+        AccountDest.Consult -> ConsultScreen(onBack = { dest = AccountDest.Home })
 
         is AccountDest.Content -> ContentFlow(
             initial = current.entry,

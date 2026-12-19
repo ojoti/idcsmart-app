@@ -286,6 +286,13 @@ data class CountryPage(
 )
 
 @Serializable
+data class FeedbackType(
+    val id: Int = 0,
+    val name: String = "",
+    val description: String = "",
+)
+
+@Serializable
 data class LangOption(
     @SerialName("display_name") val displayName: String = "",
     @SerialName("display_lang") val displayLang: String = "",
@@ -307,6 +314,7 @@ data class CommonConfig(
     @SerialName("balance_notice_show") val balanceNoticeShow: JsonElement? = null,
     @SerialName("recharge_money_notice_content") val rechargeMoneyNotice: JsonElement? = null,
     @SerialName("recharge_pay_notice_content") val rechargePayNotice: JsonElement? = null,
+    @SerialName("feedback_type") val feedbackType: List<FeedbackType> = emptyList(),
 ) {
     val captchaVerifyRequired: Boolean get() = captchaClientVerify.jsonFlag()
     val captchaUpdateRequired: Boolean get() = captchaClientUpdate.jsonFlag()
