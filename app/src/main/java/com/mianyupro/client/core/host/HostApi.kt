@@ -1,5 +1,6 @@
 package com.mianyupro.client.core.host
 
+import com.mianyupro.client.core.commerce.PromoCodeHostData
 import com.mianyupro.client.core.network.ApiResponse
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -42,6 +43,9 @@ interface HostApi {
 
     @GET("host/{id}/specific_info")
     suspend fun specificInfo(@Path("id") id: Long): ApiResponse<HostSpecificInfo>
+
+    @GET("promo_code/host/{id}/promo_code")
+    suspend fun hostPromoCodes(@Path("id") id: Long): ApiResponse<PromoCodeHostData>
 
     @PUT("host/{id}/notes")
     suspend fun updateNotes(@Path("id") id: Long, @Body body: HostNotesRequest): ApiResponse<JsonElement>

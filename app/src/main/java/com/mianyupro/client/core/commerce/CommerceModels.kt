@@ -3,6 +3,8 @@ package com.mianyupro.client.core.commerce
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 @Serializable
 data class ProductGroup(
@@ -73,7 +75,10 @@ data class CartItem(
     @SerialName("self_defined_field") val selfDefinedField: JsonObject? = null,
     @SerialName("stock_control") val stockControl: Int = 0,
     @SerialName("stock_qty") val stockQty: Int = 0,
-)
+) {
+    val promoCode: String?
+        get() = (customfield?.get("promo_code") as? JsonPrimitive)?.contentOrNull?.takeIf { it.isNotBlank() }
+}
 
 @Serializable
 data class CartData(val list: List<CartItem> = emptyList())
@@ -283,9 +288,11 @@ data class ConfigPreview(
 data class ConfigPrice(
     val price: String = "0.00",
     @SerialName("price_total") val priceTotal: String = "0.00",
+    @SerialName("price_promo_code_discount") val pricePromoCodeDiscount: String? = null,
     @SerialName("base_price") val basePrice: String = "0.00",
     @SerialName("renew_price") val renewPrice: String = "0.00",
     @SerialName("billing_cycle") val billingCycle: String = "",
+    val duration: Long = 0,
     val preview: List<ConfigPreview> = emptyList(),
 )
 
@@ -296,3 +303,77 @@ data class ConfigCalcRequest(
     val qty: Int = 1,
     val customfield: JsonObject = JsonObject(emptyMap()),
 )
+
+@Serializable
+data class PromoCodeApplyRequest(
+    val scene: String,
+    @SerialName("promo_code") val promoCode: String,
+    @SerialName("product_id") val productId: Long,
+    val qty: Int,
+    val amount: String,
+    @SerialName("billing_cycle_time") val billingCycleTime: Long,
+)
+
+@Serializable
+data class PromoCodeApplyData(
+    val discount: String = "0.00",
+    val id: Long = 0,
+    val loop: Int = 0,
+    val renew: Int = 0,
+    @SerialName("exclude_with_client_level") val excludeWithClientLevel: Int = 0,
+)
+
+@Serializable
+data class PromoCodeHostData(
+    @SerialName("promo_code") val promoCodes: List<String> = emptyList(),
+)
+
+@Serializable
+data class SelfDefinedField(
+    val id: Long = 0,
+    @SerialName("field_name") val fieldName: String = "",
+    @SerialName("field_type") val fieldType: String = "",
+    val description: String = "",
+    val regexpr: String = "",
+    @SerialName("field_option") val fieldOption: String = "",
+    @SerialName("is_required") val isRequired: Int = 0,
+    @SerialName("show_client_host_list") val showClientHostList: Int = 0,
+    @SerialName("explain_content") val explainContent: String = "",
+) {
+    val isExplain: Boolean get() = fieldType == "explain"
+    val required: Boolean get() = isRequired == 1
+    val options: List<String> get() = fieldOption.split(',').map { it.trim() }.filter { it.isNotEmpty() }
+}
+
+@Serializable
+data class SelfDefinedFieldListData(val data: List<SelfDefinedField> = emptyList())
+
+@Serializable
+data class ProductStock(
+    val id: Long = 0,
+    @SerialName("stock_control") val stockControl: Int = 0,
+    val qty: Int = 0,
+)
+
+@Serializable
+data class ProductStockWrap(val product: ProductStock? = null)
+
+@Serializable
+data class UpdateCartRequest(
+    val position: Int,
+    @SerialName("product_id") val productId: Long,
+    @SerialName("config_options") val configOptions: JsonObject,
+    val qty: Int,
+    val customfield: JsonObject = JsonObject(emptyMap()),
+    @SerialName("self_defined_field") val selfDefinedField: JsonObject = JsonObject(emptyMap()),
+)
+
+@Serializable
+data class BatchDeletePositionsRequest(val positions: List<Int>)
+
+/** 配置页 price 为 qty 件合计原价，优惠码 apply 的 amount 需要单件价格 */
+internal fun promoUnitAmount(total: String, qty: Int): String = runCatching {
+    java.math.BigDecimal(total)
+        .divide(java.math.BigDecimal(qty.coerceAtLeast(1)), 2, java.math.RoundingMode.HALF_UP)
+        .toPlainString()
+}.getOrDefault(total)

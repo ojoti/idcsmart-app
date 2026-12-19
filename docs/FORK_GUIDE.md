@@ -7,7 +7,7 @@
 - 服务端：IDCSMART V10（前台 `console/v1` 接口）。
 - 客户端环境：JDK 17、Android SDK（platform 35、build-tools 35.0.0）。
 - 你的站点至少启用：商品、订单、支付网关；如使用云主机/独立服务器，安装 mf_cloud / mf_dcim 模块；如需工单，安装 idcsmart_ticket 插件。
-- 可选扩展插件：自助停用/退款 `idcsmart_refund`、余额提现 `idcsmart_withdraw`、子账户 `idcsmart_sub_account`、实名认证 `idcsmart_certification`（实名认证还需在 `public/plugins/certification/<name>/` 启用至少一个认证接口插件，如智简魔方-芝麻信用）。
+- 可选扩展插件：优惠码 `promo_code`（`public/plugins/addon/promo_code/`）、自助停用/退款 `idcsmart_refund`、余额提现 `idcsmart_withdraw`、子账户 `idcsmart_sub_account`、实名认证 `idcsmart_certification`（实名认证还需在 `public/plugins/certification/<name>/` 启用至少一个认证接口插件，如智简魔方-芝麻信用；异地登录选择实名验证时也依赖它）。
 
 ## 1. 站点地址与加密参数
 
@@ -66,7 +66,10 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 ## 5. 发布前自检
 
 - [ ] 登录/注册/找回密码可用
-- [ ] 商品可以配置并下单
+- [ ] 异地登录安全验证可用（操作密码/验证码/实名验证；实名验证含验证页打开与状态轮询）
+- [ ] 商品可以配置并下单（含自定义字段、优惠码预览抵扣、库存显示）
+- [ ] 购物车可批量删除已选商品、可为单品应用/移除优惠码
+- [ ] 产品详情可查看专属优惠码（启用 promo_code 插件时）
 - [ ] 余额支付后订单状态变为已支付、产品正常开通
 - [ ] 云主机电源、重装、VNC 可用（操作密码已设置）
 - [ ] 工单可创建、回复、关闭
@@ -92,6 +95,7 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 | 云主机操作提示操作密码 | 在站点账户中设置操作密码后重试 |
 | 工单/公告入口缺失 | 服务端未安装对应插件 |
 | 停用/提现入口缺失或提示暂不可用 | 服务端未安装 idcsmart_refund / idcsmart_withdraw 插件 |
+| 优惠码不可用/无抵扣 | 服务端未启用 `public/plugins/addon/promo_code/` 优惠码插件 |
 | 子账户/实名认证提示暂不可用 | 服务端未安装 idcsmart_sub_account / idcsmart_certification 插件；实名认证还需在后台启用至少一个认证接口插件（public/plugins/certification/） |
 
 ## 7. 二次开发提示

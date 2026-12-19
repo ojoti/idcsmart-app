@@ -8,7 +8,11 @@ import com.mianyupro.client.core.commerce.CommerceRepository
 import com.mianyupro.client.core.commerce.ConfigCalcRequest
 import com.mianyupro.client.core.commerce.ConfigOption
 import com.mianyupro.client.core.commerce.ConfigPrice
+import com.mianyupro.client.core.commerce.PromoCodeApplyRequest
+import com.mianyupro.client.core.commerce.SelfDefinedField
 import com.mianyupro.client.core.commerce.SettleProductRequest
+import com.mianyupro.client.core.commerce.promoUnitAmount
+import com.mianyupro.client.core.plugin.pluginActionError
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -53,6 +57,11 @@ data class ConfigUiState(
     val cycle: String = "monthly",
     val price: ConfigPrice? = null,
     val qty: Int = 1,
+    val selfFields: List<SelfDefinedField> = emptyList(),
+    val selfValues: Map<Long, String> = emptyMap(),
+    val promoInput: String = "",
+    val promoCode: String = "",
+    val applyingPromo: Boolean = false,
     val message: String? = null,
     val createdOrderId: Long? = null,
     val addedToCart: Boolean = false,
@@ -70,10 +79,20 @@ class ConfigViewModel @Inject constructor(
     private var productId: Long = 0
 
     fun load(id: Long) {
-        if (productId == id && _state.value.fields.isNotEmpty()) return
+        if (productId == id && _state.value.productId == id) return
         productId = id
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, message = null) }
+            _state.update {
+                it.copy(
+                    loading = true,
+                    message = null,
+                    selfFields = emptyList(),
+                    selfValues = emptyMap(),
+                    promoInput = "",
+                    promoCode = "",
+                    applyingPromo = false,
+                )
+            }
             runCatching { repository.api().resellerOrderPage(id) }
                 .onSuccess { page ->
                     val product = page.product
@@ -90,6 +109,7 @@ class ConfigViewModel @Inject constructor(
                     val cycles = product.cycle.ifEmpty {
                         listOf(BillingCycle("monthly", "月"), BillingCycle("annually", "年"))
                     }
+                    val selfFields = loadSelfFields(id)
                     _state.update {
                         it.copy(
                             loading = false,
@@ -97,6 +117,7 @@ class ConfigViewModel @Inject constructor(
                             productName = product.name,
                             description = product.description,
                             fields = fields,
+                            selfFields = selfFields,
                             cycles = cycles,
                             cycle = cycles.first().billingcycle,
                         )
@@ -122,12 +143,79 @@ class ConfigViewModel @Inject constructor(
         recalc()
     }
 
-    fun setOrderQty(qty: Int) = _state.update { it.copy(qty = qty.coerceIn(1, 99)) }
+    fun setOrderQty(qty: Int) {
+        _state.update { it.copy(qty = qty.coerceIn(1, 99)) }
+        recalc()
+    }
+
+    fun setSelfValue(id: Long, value: String) = _state.update {
+        it.copy(selfValues = it.selfValues + (id to value))
+    }
+
+    fun setPromoInput(value: String) = _state.update { it.copy(promoInput = value) }
+
+    fun applyPromo() {
+        val s = _state.value
+        val code = s.promoInput.trim()
+        if (code.isEmpty()) {
+            _state.update { it.copy(message = "请输入优惠码") }
+            return
+        }
+        if (s.applyingPromo) return
+        val price = s.price
+        if (price == null) {
+            _state.update { it.copy(message = "价格计算中，请稍后再试") }
+            return
+        }
+        viewModelScope.launch {
+            _state.update { it.copy(applyingPromo = true) }
+            runCatching {
+                repository.api().applyPromoCode(
+                    PromoCodeApplyRequest(
+                        scene = "new",
+                        promoCode = code,
+                        productId = s.productId,
+                        qty = s.qty,
+                        amount = promoUnitAmount(price.price, s.qty),
+                        billingCycleTime = price.duration,
+                    ),
+                )
+            }.onSuccess { response ->
+                if (response.status == 200) {
+                    _state.update {
+                        it.copy(
+                            applyingPromo = false,
+                            promoCode = code,
+                            promoInput = "",
+                            message = "优惠码已应用，优惠 ¥${response.data?.discount ?: "0.00"}",
+                        )
+                    }
+                    recalc()
+                } else {
+                    _state.update {
+                        it.copy(
+                            applyingPromo = false,
+                            message = response.msg.ifBlank { "优惠码不可用" },
+                        )
+                    }
+                }
+            }.onFailure { e ->
+                _state.update { it.copy(applyingPromo = false, message = pluginActionError(e)) }
+            }
+        }
+    }
+
+    fun removePromo() {
+        if (_state.value.promoCode.isBlank()) return
+        _state.update { it.copy(promoCode = "", promoInput = "") }
+        recalc()
+    }
 
     fun addToCart() {
         val s = _state.value
-        if (s.fields.any { it.kind == ConfigFieldKind.TEXT && it.text.isBlank() && it.option.optionType != 19 }) {
-            // 允许文本类留空，交由服务端校验
+        validateSelfFields()?.let { error ->
+            _state.update { it.copy(message = error) }
+            return
         }
         viewModelScope.launch {
             _state.update { it.copy(calculating = true) }
@@ -137,6 +225,8 @@ class ConfigViewModel @Inject constructor(
                         productId = s.productId,
                         configOptions = buildConfigOptions(),
                         qty = s.qty,
+                        customfield = buildCustomField(),
+                        selfDefinedField = buildSelfDefinedField(),
                     ),
                 )
             }.onSuccess { response ->
@@ -155,6 +245,10 @@ class ConfigViewModel @Inject constructor(
 
     fun buyNow() {
         val s = _state.value
+        validateSelfFields()?.let { error ->
+            _state.update { it.copy(message = error) }
+            return
+        }
         viewModelScope.launch {
             _state.update { it.copy(calculating = true) }
             runCatching {
@@ -163,6 +257,8 @@ class ConfigViewModel @Inject constructor(
                         productId = s.productId,
                         configOptions = buildConfigOptions(),
                         qty = s.qty,
+                        customfield = buildCustomField(),
+                        selfDefinedField = buildSelfDefinedField(),
                     ),
                 )
             }.onSuccess { response ->
@@ -207,7 +303,7 @@ class ConfigViewModel @Inject constructor(
                     s.productId,
                     ConfigCalcRequest(
                         productId = s.productId,
-                        configOptions = buildConfigOptions(),
+                        configOptions = buildConfigOptions(includePromo = true),
                         qty = s.qty,
                     ),
                 )
@@ -225,7 +321,7 @@ class ConfigViewModel @Inject constructor(
         }
     }
 
-    private fun buildConfigOptions(): JsonObject {
+    private fun buildConfigOptions(includePromo: Boolean = false): JsonObject {
         val s = _state.value
         val config = buildJsonObject {
             for (field in s.fields) {
@@ -253,8 +349,60 @@ class ConfigViewModel @Inject constructor(
         return buildJsonObject {
             put("configoption", config)
             put("cycle", JsonPrimitive(s.cycle))
+            if (includePromo && s.promoCode.isNotBlank()) {
+                put("promo_code", JsonPrimitive(s.promoCode))
+            }
         }
     }
+
+    /** 优惠码只放在 customfield 中随下单/加入购物车提交，由服务端 afterOrderCreate 计算抵扣 */
+    private fun buildCustomField(): JsonObject = buildJsonObject {
+        val code = _state.value.promoCode
+        if (code.isNotBlank()) put("promo_code", JsonPrimitive(code))
+    }
+
+    private fun buildSelfDefinedField(): JsonObject {
+        val s = _state.value
+        return buildJsonObject {
+            for (field in s.selfFields) {
+                if (field.isExplain) continue
+                val value = s.selfValues[field.id].orEmpty()
+                when (field.fieldType) {
+                    "tickbox" -> put(field.id.toString(), JsonPrimitive(if (value == "1") "1" else "0"))
+                    else -> put(field.id.toString(), JsonPrimitive(value))
+                }
+            }
+        }
+    }
+
+    private fun validateSelfFields(): String? {
+        val s = _state.value
+        for (field in s.selfFields) {
+            if (field.isExplain) continue
+            val value = s.selfValues[field.id].orEmpty()
+            when (field.fieldType) {
+                "tickbox" -> if (field.required && value != "1") {
+                    return "请勾选「${field.fieldName}」"
+                }
+
+                "dropdown" -> if (value.isBlank()) {
+                    if (field.required) return "请选择「${field.fieldName}」"
+                }
+
+                else -> if (value.isBlank() && field.required) {
+                    return "请输入「${field.fieldName}」"
+                }
+            }
+        }
+        return null
+    }
+
+    private suspend fun loadSelfFields(productId: Long): List<SelfDefinedField> =
+        runCatching { repository.api().selfDefinedFields(productId) }
+            .getOrNull()
+            ?.takeIf { it.status == 200 }
+            ?.data?.data.orEmpty()
+            .filter { it.id > 0 }
 
     private fun buildField(option: ConfigOption, images: List<ConfigChoice>): ConfigFieldUi? {
         val type = option.optionType

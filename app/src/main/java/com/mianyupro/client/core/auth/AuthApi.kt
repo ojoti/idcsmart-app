@@ -6,6 +6,7 @@ import kotlinx.serialization.json.JsonObject
 import retrofit2.http.Body
 import retrofit2.http.GET
 import retrofit2.http.POST
+import retrofit2.http.Query
 
 interface AuthApi {
 
@@ -36,4 +37,17 @@ interface AuthApi {
 
     @GET("common")
     suspend fun common(): ApiResponse<JsonObject>
+
+    @POST("login/exception/certification/create")
+    suspend fun createExceptionCertification(
+        @Body request: ExceptionCertCreateRequest,
+    ): ApiResponse<ExceptionCertCreateData>
+
+    @GET("login/exception/certification/status")
+    suspend fun exceptionCertificationStatus(
+        @Query("account") account: String,
+        @Query("phone_code") phoneCode: String? = null,
+        @Query("security_verify_token") securityVerifyToken: String,
+        @Query("certify_id") certifyId: String,
+    ): ApiResponse<ExceptionCertStatusData>
 }

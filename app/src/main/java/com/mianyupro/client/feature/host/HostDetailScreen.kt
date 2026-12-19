@@ -193,6 +193,20 @@ fun HostDetailScreen(
                 }
             }
 
+            if (state.promoCodes.isNotEmpty()) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
+                        Text("优惠码", style = MaterialTheme.typography.titleSmall)
+                        state.promoCodes.forEach { code ->
+                            Text(code, style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+
             if (host.changeBillingCycleId > 0) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(

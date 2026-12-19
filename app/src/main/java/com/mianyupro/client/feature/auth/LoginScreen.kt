@@ -1,7 +1,10 @@
 package com.mianyupro.client.feature.auth
 
+import android.app.Activity
 import android.graphics.BitmapFactory
 import android.util.Base64
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -40,12 +43,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mianyupro.client.R
+import com.mianyupro.client.core.auth.AuthRepository
+import com.mianyupro.client.core.web.WebViewActivity
 
 @Composable
 fun LoginScreen(
@@ -57,9 +63,19 @@ fun LoginScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
     var showUrlDialog by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val webLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { viewModel.onCertificationPageReturned() }
 
     LaunchedEffect(state.done) {
         if (state.done) onLoggedIn()
+    }
+    LaunchedEffect(state.certifyUrl) {
+        state.certifyUrl?.let { url ->
+            viewModel.consumeCertifyUrl()
+            webLauncher.launch(WebViewActivity.newIntent(context as Activity, url))
+        }
     }
     LaunchedEffect(state.message) {
         state.message?.let {
@@ -158,7 +174,7 @@ fun LoginScreen(
                     captchaBase64 = captcha.base64,
                     input = state.captchaInput,
                     onInput = viewModel::setCaptchaInput,
-                    onRefresh = { viewModel.submit() },
+                    onRefresh = viewModel::refreshCaptcha,
                 )
             }
 
@@ -213,7 +229,7 @@ fun LoginScreen(
             onDismissRequest = viewModel::dismissVerify,
             title = { Text("安全验证") },
             text = {
-                Column {
+                Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text("异地登录需要安全验证")
                     Spacer(Modifier.height(8.dp))
                     state.verifyMethods.forEach { method ->
@@ -241,29 +257,92 @@ fun LoginScreen(
                         }
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = state.verifyValue,
-                        onValueChange = viewModel::setVerifyValue,
-                        label = {
+                    if (state.verifyMethod?.value == AuthRepository.METHOD_CERTIFICATION) {
+                        Text(
+                            "实名验证：点击下方按钮打开验证页面，完成验证后会自动确认登录状态。",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
+                        if (state.certStatus.isNotBlank()) {
+                            Spacer(Modifier.height(6.dp))
                             Text(
-                                if (state.verifyMethod?.value == "operate_password") "操作密码"
-                                else "验证码",
+                                state.certStatus,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.primary,
                             )
-                        },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                    if (state.verifyMethod?.value == "email_code" ||
-                        state.verifyMethod?.value == "phone_code"
-                    ) {
-                        TextButton(onClick = viewModel::sendVerifyCode) {
-                            Text(if (state.codeSent) "重新发送验证码" else "发送验证码")
+                        }
+                        if (state.certPolling) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                                Text("正在等待验证结果…", style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Button(
+                            onClick = viewModel::startCertification,
+                            enabled = !state.certCreating && !state.loading && !state.certPolling,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                when {
+                                    state.certCreating -> "正在创建…"
+                                    state.certifyId != null -> "重新发起实名验证"
+                                    else -> "开始实名验证"
+                                },
+                            )
+                        }
+                        if (state.certifyId != null && !state.certPolling) {
+                            TextButton(
+                                onClick = viewModel::refreshCertificationStatus,
+                                enabled = !state.loading,
+                            ) { Text("刷新验证状态") }
+                        }
+                        state.captcha?.let { captcha ->
+                            CaptchaCard(
+                                captchaBase64 = captcha.base64,
+                                input = state.captchaInput,
+                                onInput = viewModel::setCaptchaInput,
+                                onRefresh = viewModel::refreshCaptcha,
+                            )
+                        }
+                    } else {
+                        OutlinedTextField(
+                            value = state.verifyValue,
+                            onValueChange = viewModel::setVerifyValue,
+                            label = {
+                                Text(
+                                    if (state.verifyMethod?.value == "operate_password") "操作密码"
+                                    else "验证码",
+                                )
+                            },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        if (state.verifyMethod?.value == "email_code" ||
+                            state.verifyMethod?.value == "phone_code"
+                        ) {
+                            TextButton(onClick = viewModel::sendVerifyCode) {
+                                Text(if (state.codeSent) "重新发送验证码" else "发送验证码")
+                            }
                         }
                     }
                 }
             },
             confirmButton = {
-                TextButton(onClick = viewModel::submitVerify) { Text("提交验证") }
+                if (state.verifyMethod?.value == AuthRepository.METHOD_CERTIFICATION) {
+                    TextButton(
+                        onClick = viewModel::submitVerify,
+                        enabled = state.certifyId != null && !state.loading && !state.certPolling,
+                    ) { Text("提交验证") }
+                } else {
+                    TextButton(onClick = viewModel::submitVerify) { Text("提交验证") }
+                }
             },
             dismissButton = {
                 TextButton(onClick = viewModel::dismissVerify) { Text("取消") }

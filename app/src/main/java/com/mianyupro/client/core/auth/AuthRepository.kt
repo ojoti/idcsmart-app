@@ -42,6 +42,7 @@ class AuthRepository @Inject constructor(
         verifyMethod: String? = null,
         verifyValue: String? = null,
         verifyToken: String? = null,
+        certifyId: String? = null,
     ): ApiResponse<LoginData> {
         val cfg = configRepository.get()
         val encryptedPassword = password?.let {
@@ -60,6 +61,7 @@ class AuthRepository @Inject constructor(
                 securityVerifyMethod = verifyMethod,
                 securityVerifyValue = verifyValue,
                 securityVerifyToken = verifyToken,
+                certifyId = certifyId,
             ),
         )
         response.data?.jwt?.let { tokenStore.save(it) }
@@ -129,6 +131,30 @@ class AuthRepository @Inject constructor(
     }
 
     suspend fun fetchCaptcha(): CaptchaImage = api().captchaRefresh()
+
+    suspend fun createExceptionCertification(
+        account: String,
+        phoneCode: String?,
+        securityVerifyToken: String,
+    ): ApiResponse<ExceptionCertCreateData> = api().createExceptionCertification(
+        ExceptionCertCreateRequest(
+            account = account,
+            phoneCode = phoneCode?.takeIf { it.isNotBlank() },
+            securityVerifyToken = securityVerifyToken,
+        ),
+    )
+
+    suspend fun exceptionCertificationStatus(
+        account: String,
+        phoneCode: String?,
+        securityVerifyToken: String,
+        certifyId: String,
+    ): ApiResponse<ExceptionCertStatusData> = api().exceptionCertificationStatus(
+        account = account,
+        phoneCode = phoneCode?.takeIf { it.isNotBlank() },
+        securityVerifyToken = securityVerifyToken,
+        certifyId = certifyId,
+    )
 
     suspend fun logout() {
         runCatching { api().logout() }

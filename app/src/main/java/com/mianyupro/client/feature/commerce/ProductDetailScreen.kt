@@ -115,9 +115,10 @@ fun ProductDetailScreen(
                     Text(" /${detail.cycle}", style = MaterialTheme.typography.bodyMedium)
                 }
             }
-            if (detail.stockControl == 1) {
+            val stockQty = state.stockQty
+            if (detail.stockControl == 1 || stockQty != null) {
                 Spacer(Modifier.height(6.dp))
-                Text("库存：${detail.qty}", style = MaterialTheme.typography.bodyMedium)
+                Text("库存：${stockQty ?: detail.qty}", style = MaterialTheme.typography.bodyMedium)
             }
             Spacer(Modifier.height(16.dp))
             HtmlDescription(detail.description)

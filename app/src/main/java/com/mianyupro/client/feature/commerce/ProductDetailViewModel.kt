@@ -18,6 +18,7 @@ data class ProductDetailUiState(
     val loading: Boolean = true,
     val detail: ProductDetail? = null,
     val nativeConfigSupported: Boolean = false,
+    val stockQty: Int? = null,
     val message: String? = null,
 )
 
@@ -38,16 +39,27 @@ class ProductDetailViewModel @Inject constructor(
                 val optionResponse = runCatching {
                     commerceRepository.api().resellerOrderPage(productId)
                 }.getOrNull()
-                detailResponse to optionResponse
-            }.onSuccess { (detailResponse, optionResponse) ->
+                val stockResponse = runCatching {
+                    commerceRepository.api().productStock(productId)
+                }.getOrNull()
+                Triple(detailResponse, optionResponse, stockResponse)
+            }.onSuccess { (detailResponse, optionResponse, stockResponse) ->
                 if (detailResponse.status == 200) {
                     val supported = optionResponse?.product != null &&
                         optionResponse.option.all { it.optionType in SUPPORTED_TYPES }
+                    val stock = stockResponse?.takeIf { it.status == 200 }?.data?.product
+                    val product = detailResponse.data?.product
+                    val stockQty = when {
+                        stock != null && stock.stockControl == 1 -> stock.qty
+                        product != null && product.stockControl == 1 -> product.qty
+                        else -> null
+                    }
                     _state.update {
                         it.copy(
                             loading = false,
-                            detail = detailResponse.data?.product,
+                            detail = product,
                             nativeConfigSupported = supported,
+                            stockQty = stockQty,
                         )
                     }
                 } else {

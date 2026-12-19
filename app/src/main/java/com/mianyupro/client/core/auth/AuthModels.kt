@@ -2,6 +2,10 @@ package com.mianyupro.client.core.auth
 
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 
 @Serializable
 data class LoginRequest(
@@ -36,6 +40,30 @@ data class VerifyMethod(
     val account: String = "",
     @SerialName("phone_code") val phoneCode: String = "",
     @SerialName("security_verify_token") val securityVerifyToken: String = "",
+)
+
+@Serializable
+data class ExceptionCertCreateRequest(
+    val account: String,
+    @SerialName("phone_code") val phoneCode: String? = null,
+    @SerialName("security_verify_token") val securityVerifyToken: String,
+)
+
+@Serializable
+data class ExceptionCertCreateData(
+    @SerialName("certify_id") val certifyId: JsonElement? = null,
+    @SerialName("certify_url") val certifyUrl: String = "",
+) {
+    val certifyIdText: String
+        get() = (certifyId as? JsonPrimitive)
+            ?.takeIf { it !is JsonNull }
+            ?.contentOrNull
+            .orEmpty()
+}
+
+@Serializable
+data class ExceptionCertStatusData(
+    @SerialName("verify_status") val verifyStatus: Int = 0,
 )
 
 @Serializable

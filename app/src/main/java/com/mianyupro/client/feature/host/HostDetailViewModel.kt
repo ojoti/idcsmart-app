@@ -2,11 +2,13 @@ package com.mianyupro.client.feature.host
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mianyupro.client.core.commerce.PromoCodeHostData
 import com.mianyupro.client.core.config.ConfigRepository
 import com.mianyupro.client.core.host.AutoReleaseRequest
 import com.mianyupro.client.core.host.ConversionDuration
 import com.mianyupro.client.core.host.DurationIdRequest
 import com.mianyupro.client.core.host.HostDetail
+import com.mianyupro.client.core.host.HostDetailWrap
 import com.mianyupro.client.core.host.HostIpData
 import com.mianyupro.client.core.host.HostNotesRequest
 import com.mianyupro.client.core.host.HostRepository
@@ -16,6 +18,7 @@ import com.mianyupro.client.core.host.RenewCycle
 import com.mianyupro.client.core.host.RenewRequest
 import com.mianyupro.client.core.host.SuspendRequest
 import com.mianyupro.client.core.host.resolveHostModulePrefix
+import com.mianyupro.client.core.network.ApiResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -34,6 +37,7 @@ data class HostDetailUiState(
     val saving: Boolean = false,
     val loadingAction: String? = null,
     val viewHtml: String? = null,
+    val promoCodes: List<String> = emptyList(),
     val renewOptions: List<RenewCycle>? = null,
     val convertDurations: List<ConversionDuration>? = null,
     val onDemandPrice: OnDemandPriceData? = null,
@@ -63,8 +67,10 @@ class HostDetailViewModel @Inject constructor(
                 val hostResp = repository.api().host(id)
                 val ipResp = runCatching { repository.api().hostIp(id) }.getOrNull()
                 val specificResp = runCatching { repository.api().specificInfo(id) }.getOrNull()
-                Triple(hostResp, ipResp, specificResp)
-            }.onSuccess { (hostResp, ipResp, specificResp) ->
+                val promoResp = runCatching { repository.api().hostPromoCodes(id) }.getOrNull()
+                HostLoadBundle(hostResp, ipResp, specificResp, promoResp)
+            }.onSuccess { bundle ->
+                val hostResp = bundle.hostResp
                 if (hostResp.status == 200) {
                     val host = hostResp.data?.host
                     val prefix = if (host != null) {
@@ -74,8 +80,11 @@ class HostDetailViewModel @Inject constructor(
                         it.copy(
                             loading = false,
                             host = host,
-                            ip = ipResp?.data,
-                            specific = specificResp?.data,
+                            ip = bundle.ipResp?.data,
+                            specific = bundle.specificResp?.data,
+                            promoCodes = bundle.promoResp
+                                ?.takeIf { r -> r.status == 200 }
+                                ?.data?.promoCodes.orEmpty(),
                             prefix = prefix,
                         )
                     }
@@ -422,3 +431,10 @@ class HostDetailViewModel @Inject constructor(
         return if (unavailable) "该功能暂不可用（服务端未启用对应插件或路由）" else msg.ifBlank { "网络异常" }
     }
 }
+
+private data class HostLoadBundle(
+    val hostResp: ApiResponse<HostDetailWrap>,
+    val ipResp: ApiResponse<HostIpData>?,
+    val specificResp: ApiResponse<HostSpecificInfo>?,
+    val promoResp: ApiResponse<PromoCodeHostData>?,
+)

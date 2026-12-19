@@ -47,17 +47,32 @@ interface CommerceApi {
         @Body request: ConfigCalcRequest,
     ): ApiResponse<ConfigPrice>
 
+    @GET("product/{id}/stock")
+    suspend fun productStock(@Path("id") id: Long): ApiResponse<ProductStockWrap>
+
+    @GET("product/{id}/self_defined_field/order_page")
+    suspend fun selfDefinedFields(@Path("id") id: Long): ApiResponse<SelfDefinedFieldListData>
+
+    @POST("promo_code/apply")
+    suspend fun applyPromoCode(@Body request: PromoCodeApplyRequest): ApiResponse<PromoCodeApplyData>
+
     @GET("cart")
     suspend fun cart(): ApiResponse<CartData>
 
     @POST("cart")
     suspend fun addCart(@Body request: AddCartRequest): ApiResponse<JsonElement>
 
+    @PUT("cart/{position}")
+    suspend fun updateCart(@Path("position") position: Int, @Body request: UpdateCartRequest): ApiResponse<JsonElement>
+
     @PUT("cart/{position}/qty")
     suspend fun updateCartQty(@Path("position") position: Int, @Body body: JsonObject): ApiResponse<JsonElement>
 
     @DELETE("cart/{position}")
     suspend fun deleteCartItem(@Path("position") position: Int): ApiResponse<JsonElement>
+
+    @HTTP(method = "DELETE", path = "cart/batch", hasBody = true)
+    suspend fun batchDeleteCart(@Body request: BatchDeletePositionsRequest): ApiResponse<JsonElement>
 
     @DELETE("cart")
     suspend fun clearCart(): ApiResponse<JsonElement>
