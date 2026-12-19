@@ -1,5 +1,6 @@
 package com.mianyupro.client
 
+import android.content.Intent
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -18,8 +19,10 @@ import com.mianyupro.client.core.auth.TokenStore
 import com.mianyupro.client.core.config.ConfigRepository
 import com.mianyupro.client.core.ui.AppLockScreen
 import com.mianyupro.client.core.ui.AppNav
+import com.mianyupro.client.core.ui.DeepLink
 import com.mianyupro.client.core.ui.theme.IdcTheme
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.flow.MutableStateFlow
 import javax.inject.Inject
 
 @AndroidEntryPoint
@@ -34,8 +37,13 @@ class MainActivity : ComponentActivity() {
     @Inject
     lateinit var appLockStore: AppLockStore
 
+    private val pendingDeepLink = MutableStateFlow<DeepLink?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState == null) {
+            pendingDeepLink.value = DeepLink.parse(intent?.data)
+        }
         setContent {
             IdcTheme {
                 Surface(modifier = Modifier.fillMaxSize()) {
@@ -43,6 +51,7 @@ class MainActivity : ComponentActivity() {
                     val lockLoaded by appLockStore.loaded.collectAsStateWithLifecycle()
                     val token by tokenStore.tokenFlow.collectAsStateWithLifecycle()
                     val locked by appLockStore.locked.collectAsStateWithLifecycle()
+                    val deepLink by pendingDeepLink.collectAsStateWithLifecycle()
 
                     LaunchedEffect(Unit) {
                         configRepository.applyStoredOverride()
@@ -70,11 +79,22 @@ class MainActivity : ComponentActivity() {
                         )
 
                         else -> key(!token.isNullOrBlank()) {
-                            AppNav(startLoggedIn = !token.isNullOrBlank())
+                            AppNav(
+                                startLoggedIn = !token.isNullOrBlank(),
+                                deepLink = deepLink,
+                                onDeepLinkConsumed = { pendingDeepLink.value = null },
+                            )
                         }
                     }
                 }
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val link = DeepLink.parse(intent.data) ?: return
+        pendingDeepLink.value = link
     }
 }

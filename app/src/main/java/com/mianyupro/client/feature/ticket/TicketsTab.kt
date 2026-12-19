@@ -2,6 +2,7 @@ package com.mianyupro.client.feature.ticket
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -14,8 +15,18 @@ private sealed interface TicketsDest {
 }
 
 @Composable
-fun TicketsTab() {
+fun TicketsTab(
+    openTicketId: Long? = null,
+    onOpenTicketConsumed: () -> Unit = {},
+) {
     var dest by remember { mutableStateOf<TicketsDest>(TicketsDest.List) }
+
+    LaunchedEffect(openTicketId) {
+        if (openTicketId != null) {
+            dest = TicketsDest.Detail(openTicketId)
+            onOpenTicketConsumed()
+        }
+    }
 
     BackHandler(enabled = dest != TicketsDest.List) {
         dest = when (val current = dest) {

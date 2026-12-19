@@ -9,7 +9,11 @@ import com.mianyupro.client.feature.auth.RegisterScreen
 import com.mianyupro.client.feature.auth.ResetPasswordScreen
 
 @Composable
-fun AppNav(startLoggedIn: Boolean) {
+fun AppNav(
+    startLoggedIn: Boolean,
+    deepLink: DeepLink? = null,
+    onDeepLinkConsumed: () -> Unit = {},
+) {
     val navController = rememberNavController()
     NavHost(
         navController = navController,
@@ -34,6 +38,8 @@ fun AppNav(startLoggedIn: Boolean) {
                 onBack = { navController.popBackStack() },
             )
         }
-        composable(Routes.HOME) { AppShell() }
+        composable(Routes.HOME) {
+            AppShell(deepLink = deepLink, onDeepLinkConsumed = onDeepLinkConsumed)
+        }
     }
 }

@@ -31,6 +31,7 @@
 | 主色 | `core/ui/theme/Theme.kt` | Compose 主题色 |
 | 状态栏/背景 | `res/values/colors.xml` | 系统栏颜色 |
 | 包名 | `app/build.gradle.kts` | `namespace` 与 `applicationId`，上架前修改 |
+| 深链域名 | `app/build.gradle.kts` → `manifestPlaceholders["deepLinkHost"]` | 启用 `https://你的域名/app/host/1` 深链（默认 `localhost`）；`idcsmart://` 自定义 scheme 无需配置 |
 | 支付图标 | `res/drawable/gateway_*.xml` | 微信/支付宝/钱包/银行/通用 |
 
 ## 3. 支付方式
@@ -41,6 +42,22 @@
 - 三方支付以服务端返回的 HTML 表单在 WebView 中执行，并拦截 `alipays://`、`weixin://`
   唤起手机上的支付 App；返回后轮询订单状态。
 - 如需调整图标或新增网关类型，见 README 的"支付图标"一节。
+
+## 3.5 深链与可选推送
+
+深链（解析逻辑 `core/ui/DeepLink.kt`，分发在 `core/ui/AppShell.kt`）：
+
+- 自定义 Scheme：`idcsmart://host/{id}`、`idcsmart://order/{id}`、`idcsmart://ticket/{id}`、`idcsmart://product/{id}`。已在 `AndroidManifest.xml` 注册，无需任何配置即可使用。
+- HTTPS：`https://<deepLinkHost>/app/...`（也支持站点在子目录，如 `https://你的域名/idc/app/host/1`）。把 `app/build.gradle.kts` 中的 `manifestPlaceholders["deepLinkHost"]`（默认 `localhost`）改成你的站点域名后重新打包。
+- 如需 Android 12+ 点击 HTTPS 链接免选择直接进 App（App Links 自动验证），在 `MainActivity` 的 HTTPS intent-filter 加 `android:autoVerify="true"`，并在站点根目录提供 `https://<域名>/.well-known/assetlinks.json`（包含 Release 签名证书的 SHA-256 指纹与包名）。
+- 未登录/应用锁定状态收到深链时，会先完成登录或解锁再跳到目标页面。
+- 扩展新路由：在 `DeepLink` 中增加类型与解析分支，在 `AppShell` 的 `LaunchedEffect(deepLink)` 中分发到对应 Tab 的 pending 参数。
+
+可选推送（v1 未内置，按规划仅站内拉取）：
+
+- IDCSMART V10 服务端没有标准推送接口，因此仓库默认不接入任何推送 SDK。
+- 接入建议：FCM / 厂商推送（或自建长连接）在 App 内新增对应的 Service/回调，把推送载荷解析为深链字符串（如 `idcsmart://ticket/123`）并传给 `MainActivity` 的 `onNewIntent` 同一套处理（`pendingDeepLink`），即可复用现有页面跳转。
+- 推送服务端需自行搭建（如服务端 Webhook / 定时任务把工单回复、订单变更、到期提醒推给推送网关）；`google-services.json`、厂商推送密钥等由 Fork 者自行申请，勿提交到仓库。
 
 ## 4. 构建与签名
 
@@ -88,6 +105,8 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 - [ ] 余额充值页出现"卡密充值"入口，卡密兑换成功、余额更新且充值记录正确（启用 idcsmart_card_recharge 插件并开启卡密充值功能时）
 - [ ] 公告、帮助中心、新闻动态可正常加载
 - [ ] 应用锁可开启/关闭；退到后台再回来需指纹/面容/锁屏密码解锁（设备未设置锁屏密码时开关不可用）
+- [ ] 深链可用：`adb shell am start -a android.intent.action.VIEW -d "idcsmart://host/17"`（或 order/ticket/product）登录后直达对应详情页；配置 `deepLinkHost` 后 `https://域名/app/...` 同样生效
+- [ ] 平板 / 横屏（宽度 ≥ 600dp）显示左侧导航栏，竖屏显示底部导航，旋转屏幕不丢失当前 Tab
 - [ ] HTTP/HTTPS 均按预期工作；Release 包无明文敏感日志
 
 ## 6. 常见问题
@@ -116,3 +135,5 @@ keytool -genkeypair -keystore keystore/idcsmart-release.jks -alias idcsmart \
 - 配置：`core/config/ConfigRepository.kt`（assets 配置 + Debug 地址覆盖）。
 - WebView：`core/web/WebViewActivity.kt`（Cookie 注入与 scheme 拦截）。
 - 新页面按 `feature/<模块>/` 新建 Screen + ViewModel，路由在 `core/ui/Routes.kt`。
+- 主壳与适配：`core/ui/AppShell.kt`（底部导航 / 宽屏 NavigationRail、深链分发）；应用锁：`core/auth/AppLockStore.kt` + `core/ui/AppLockScreen.kt`（DataStore 标记 + BiometricPrompt / 锁屏密码兜底）。
+- 深链解析：`core/ui/DeepLink.kt`（纯字符串解析，可单测）。

@@ -18,6 +18,8 @@ android {
         versionCode = 1
         versionName = "0.1.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+        // 深链域名：https://<deepLinkHost>/app/host/1 等；Fork 后改成你的站点域名
+        manifestPlaceholders["deepLinkHost"] = "localhost"
     }
     buildTypes {
         release {

@@ -28,13 +28,15 @@
 - 独立服务器高级管理：常用配置升级（公网 IP/带宽/流量/防御/选配内存硬盘显卡）、按 IP 防御升级、远程连接、系统重装状态查询、重启 VNC
 - 账户资料、改密、余额记录、操作密码、API 密钥、SSH 密钥、流量预警、操作日志
 - 应用锁：在"我的-安全设置"开启后，每次从后台回到 App 需验证指纹/面容或锁屏密码（未设置锁屏密码的设备不可开启）
+- 深链直达：`idcsmart://host/123`、`idcsmart://order/123`、`idcsmart://ticket/123`、`idcsmart://product/123`（以及 `https://站点域名/app/...`），未登录时先登录再跳转
+- 平板 / 横屏适配：屏幕宽度 ≥ 600dp 时自动改为左侧 NavigationRail 导航，普通竖屏保持底部导航
 - 首页产品全局搜索（按主机名/产品名/ID，直达产品详情）
 - 文件下载（按文件夹筛选，调用系统浏览器下载）、意见反馈、方案咨询
 - 工单（idcsmart_ticket）：列表、详情、回复、附件、关闭
 - 公告、帮助中心（可搜索）、新闻动态（原生列表 + 富文本详情，支持上一篇/下一篇）
 - 支付图标按名称自动匹配（微信/支付宝/余额/银行）
 
-> 当前仓库处于 Phase 2 实施中（插件功能陆续补齐），功能进度以 `docs/superpowers/plans/` 与实际代码为准。
+> 当前仓库已完成 Phase 3 体验增强（应用锁、深链、平板/横屏适配、可选推送说明），功能进度以 `docs/superpowers/plans/` 与实际代码为准。
 
 ## 快速开始
 
@@ -126,6 +128,26 @@ keyPassword=你的密码
 - 匹配顺序：先看插件标识（如 `WxPay`、`AliPayDmf`），再看显示标题。
 - 换图标：替换 `app/src/main/res/drawable/gateway_*.xml`（或换成 PNG 并改 `GatewayIcon.kt` 引用）。
 - 新增网关：在 `GatewayIconResolver` 的关键词列表加一行即可。
+
+## 深链（从外部直接打开 App 页面）
+
+支持两种形式，解析逻辑在 `core/ui/DeepLink.kt`：
+
+| 目标页面 | 自定义 Scheme（无需配置，始终可用） | HTTPS 深链（需配置 deepLinkHost） |
+|---|---|---|
+| 产品详情（云主机/独立服务器） | `idcsmart://host/123` | `https://你的域名/app/host/123` |
+| 订单详情 | `idcsmart://order/123` | `https://你的域名/app/order/123` |
+| 工单详情 | `idcsmart://ticket/123` | `https://你的域名/app/ticket/123` |
+| 商品详情 | `idcsmart://product/123` | `https://你的域名/app/product/123` |
+
+- 示例：`adb shell am start -a android.intent.action.VIEW -d "idcsmart://host/17"`。
+- 未登录或应用锁定时会先完成登录/解锁，再跳到目标页面；App 已在前台时也能响应（`singleTop` + `onNewIntent`）。
+- HTTPS 深链的域名在 `app/build.gradle.kts` 的 `defaultConfig` 中修改：`manifestPlaceholders["deepLinkHost"] = "localhost"`（同时匹配 http/https；HTTPS 链接需站点配置 App Links 或用户手动允许打开，见 `docs/FORK_GUIDE.md`）。
+- 站内网页（如工单列表、公告）如要跳到 App，可用 `intent://` 或上述自定义 scheme。
+
+## 可选推送（v1 未内置）
+
+按规划 v1 不集成推送 SDK，订单/工单/到期提醒通过站内拉取（首页提醒、列表刷新）。Fork 者如需推送，可参考 `docs/FORK_GUIDE.md` 的"可选推送接入"一节自行接入，并复用上面的深链直接打开对应页面。
 
 ## 常见问题
 

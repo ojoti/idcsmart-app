@@ -32,13 +32,23 @@ private sealed interface HostsDest {
 fun HostsTab(
     openHostId: Long? = null,
     onOpenHostConsumed: () -> Unit = {},
+    openProductId: Long? = null,
+    onOpenProductConsumed: () -> Unit = {},
 ) {
     var dest by remember { mutableStateOf<HostsDest>(HostsDest.List) }
+    var catalogProductId by remember { mutableStateOf<Long?>(null) }
 
     LaunchedEffect(openHostId) {
         if (openHostId != null) {
             dest = HostsDest.Detail(openHostId, null)
             onOpenHostConsumed()
+        }
+    }
+    LaunchedEffect(openProductId) {
+        if (openProductId != null) {
+            catalogProductId = openProductId
+            dest = HostsDest.Catalog
+            onOpenProductConsumed()
         }
     }
 
@@ -65,6 +75,8 @@ fun HostsTab(
         HostsDest.Catalog -> CatalogFlow(
             onExit = { dest = HostsDest.List },
             onOrderPaid = { dest = HostsDest.List },
+            initialProductId = catalogProductId,
+            onInitialProductConsumed = { catalogProductId = null },
         )
 
         is HostsDest.Detail -> HostDetailScreen(

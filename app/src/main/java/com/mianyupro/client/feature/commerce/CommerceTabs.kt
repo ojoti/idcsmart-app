@@ -5,6 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -24,8 +25,17 @@ private sealed interface ProductsDest {
 fun CatalogFlow(
     onExit: () -> Unit,
     onOrderPaid: () -> Unit,
+    initialProductId: Long? = null,
+    onInitialProductConsumed: () -> Unit = {},
 ) {
     var dest by remember { mutableStateOf<ProductsDest>(ProductsDest.Catalog) }
+
+    LaunchedEffect(initialProductId) {
+        if (initialProductId != null) {
+            dest = ProductsDest.Detail(initialProductId)
+            onInitialProductConsumed()
+        }
+    }
     val context = LocalContext.current
     val webLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -90,8 +100,18 @@ private sealed interface OrdersDest {
 }
 
 @Composable
-fun OrdersTab() {
+fun OrdersTab(
+    openOrderId: Long? = null,
+    onOpenOrderConsumed: () -> Unit = {},
+) {
     var dest by remember { mutableStateOf<OrdersDest>(OrdersDest.List) }
+
+    LaunchedEffect(openOrderId) {
+        if (openOrderId != null) {
+            dest = OrdersDest.Detail(openOrderId)
+            onOpenOrderConsumed()
+        }
+    }
 
     BackHandler(enabled = dest != OrdersDest.List) {
         dest = when (val current = dest) {
