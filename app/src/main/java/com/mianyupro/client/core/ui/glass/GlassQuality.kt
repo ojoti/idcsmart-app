@@ -3,15 +3,15 @@ package com.mianyupro.client.core.ui.glass
 import androidx.compose.runtime.staticCompositionLocalOf
 
 enum class GlassQuality(val label: String, val summary: String) {
-    FULL("完整液态玻璃", "背景模糊 + 折射放大 + 色散边缘 + 动态高光"),
-    STANDARD("标准玻璃", "背景模糊玻璃，关闭折射放大与动态高光"),
+    FULL("完整液态玻璃", "背景模糊 + 透镜弹性滑动 + 放大回落 + 折射涟漪"),
+    STANDARD("标准玻璃", "背景模糊玻璃，透镜仅滑动，关闭放大回落与折射涟漪"),
     LITE("精简版", "关闭玻璃效果，使用经典实心卡片"),
 }
 
 enum class GlassMode(val label: String, val summary: String) {
     AUTO("自动检测（推荐）", "按设备型号、内存与处理器自动分档，卡顿时自动降档"),
-    FULL("完整液态玻璃", "背景模糊 + 折射放大 + 色散边缘 + 动态高光"),
-    STANDARD("标准玻璃", "背景模糊玻璃，关闭折射放大与动态高光"),
+    FULL("完整液态玻璃", "背景模糊 + 透镜弹性滑动 + 放大回落 + 折射涟漪"),
+    STANDARD("标准玻璃", "背景模糊玻璃，透镜仅滑动，关闭放大回落与折射涟漪"),
     LITE("精简版", "关闭玻璃效果，使用经典实心卡片，省电流畅"),
 }
 

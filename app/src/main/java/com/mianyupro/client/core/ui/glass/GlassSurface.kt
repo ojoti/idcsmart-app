@@ -41,6 +41,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 private val GlassCornerRadius = 18.dp
@@ -92,6 +93,10 @@ fun GlassSurface(
     shape: Shape = RoundedCornerShape(GlassCornerRadius),
     tint: Color? = null,
     shadow: Boolean = true,
+    shadowElevation: Dp = 18.dp,
+    shadowAlpha: Float = 0.16f,
+    rimAlpha: Float = 0.08f,
+    zoom: Float? = null,
     content: @Composable () -> Unit,
 ) {
     val quality = LocalGlassQuality.current
@@ -102,6 +107,7 @@ fun GlassSurface(
     val blurSigma = with(density) { (if (full) 22.dp else 14.dp).toPx() }
     val blurEffect = remember(blurSigma) { createBlurEffect(blurSigma) }
     val sweep = if (full) rememberSweepPhase() else null
+    val lensZoom = zoom ?: if (full) 1.07f else 1f
 
     Box(
         modifier
@@ -109,10 +115,10 @@ fun GlassSurface(
             .then(
                 if (shadow) {
                     Modifier.shadow(
-                        elevation = 18.dp,
+                        elevation = shadowElevation,
                         shape = shape,
-                        ambientColor = GlassShadowColor.copy(alpha = 0.16f),
-                        spotColor = GlassShadowColor.copy(alpha = 0.16f),
+                        ambientColor = GlassShadowColor.copy(alpha = shadowAlpha),
+                        spotColor = GlassShadowColor.copy(alpha = shadowAlpha),
                     )
                 } else {
                     Modifier
@@ -125,18 +131,9 @@ fun GlassSurface(
                 Modifier
                     .matchParentSize()
                     .graphicsLayer { renderEffect = blurEffect }
-                    .drawBehind { backdrop.draw(this, origin.value, if (full) 1.07f else 1f) },
+                    .drawBehind { backdrop.draw(this, origin.value, lensZoom) },
             )
         }
-        Box(
-            Modifier
-                .matchParentSize()
-                .background(
-                    Brush.verticalGradient(
-                        listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.07f)),
-                    ),
-                ),
-        )
         if (tint != null) {
             Box(Modifier.matchParentSize().background(tint.copy(alpha = 0.55f)))
         }
@@ -147,7 +144,7 @@ fun GlassSurface(
                     .drawBehind { drawSweep(sweep.value) },
             )
         }
-        Box(Modifier.matchParentSize().border(1.dp, rimBrush(full), shape))
+        Box(Modifier.matchParentSize().border(1.dp, GlassShadowColor.copy(alpha = rimAlpha), shape))
         content()
     }
 }
@@ -185,23 +182,3 @@ private fun DrawScope.drawSweep(phase: Float) {
         ),
     )
 }
-
-private fun rimBrush(full: Boolean): Brush = Brush.linearGradient(
-    colors = if (full) {
-        listOf(
-            Color.White.copy(alpha = 0.95f),
-            Color(0xFF78CDFF).copy(alpha = 0.55f),
-            Color.White.copy(alpha = 0.10f),
-            Color(0xFFFF8CD7).copy(alpha = 0.42f),
-            Color.White.copy(alpha = 0.78f),
-        )
-    } else {
-        listOf(
-            Color.White.copy(alpha = 0.85f),
-            Color.White.copy(alpha = 0.25f),
-            Color.White.copy(alpha = 0.55f),
-        )
-    },
-    start = Offset.Zero,
-    end = Offset.Infinite,
-)

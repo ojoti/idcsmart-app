@@ -68,15 +68,17 @@ App 启动时按设备性能自动选择液态玻璃档位，用户可在"我的
 | `DevicePerformance.kt` | 采集设备型号、SoC、内存、核心数并判定档位 |
 | `GlassQuality.kt` | 档位与用户模式定义、`resolveGlassQuality` 合并自动降档 |
 | `GlassSettingsStore.kt` | DataStore 保存用户选择与自动降档次数 |
-| `GlassBackdrop.kt` | 全屏渐变网格背景（缓存为一张 `ImageBitmap`） |
-| `GlassSurface.kt` | 玻璃卡片（`RenderEffect` 模糊 + 折射放大 + 色散边缘 + 动态高光）与 `Card` 替身 |
+| `GlassBackdrop.kt` | 纯白全屏背景（缓存为一张 `ImageBitmap`）与 `LocalGlassBackdrop` |
+| `GlassSurface.kt` | 玻璃卡片（`RenderEffect` 背景模糊 + 边缘高光 + 投影）与 `Card` 替身 |
+| `GlassTabBar.kt` | 底部悬浮胶囊导航：选中透镜弹性滑动 + 放大回落 + 折射涟漪 |
 | `FrameMonitor.kt` | 启动后测平均帧时间，超过 24ms 触发自动降档 |
 
 - 想改分档规则：调整 `DevicePerformance.detect()`（阈值与 `FlagshipSocPrefixes` / `FlagshipModelKeywords` 列表）。
 - 想整体关闭玻璃：把 `core/ui/theme/Theme.kt` 中 `IdcTheme` 的默认 `glassQuality` 改为 `GlassQuality.LITE`，或让 `MainActivity` 固定传 `GlassQuality.LITE`。
-- 想改背景配色：`GlassBackdrop.kt` 的 `MeshBrand` / `MeshBrandLight` / `MeshTeal` / `MeshViolet` 与渐变色。
+- 想改背景：`GlassBackdrop.kt` 的 `renderBackdrop()`（当前是纯白，可换成渐变或图片）。
+- 想改底部导航的滑动节奏：`GlassTabBar.kt` 顶部的 `SlideEasing` / `GrowEasing`、透镜尺寸与 `BarHeight`。
 - 页面卡片默认通过 `import com.mianyupro.client.core.ui.glass.Card` 接入；精简版会自动回退到 Material3 原生卡片。
-- 玻璃效果依赖 Android 12（API 31）以上的 `RenderEffect`，更低版本自动使用精简版。
+- 玻璃卡片模糊依赖 Android 12（API 31）以上的 `RenderEffect`，更低版本自动使用精简版。
 
 ## 4. 构建与签名
 

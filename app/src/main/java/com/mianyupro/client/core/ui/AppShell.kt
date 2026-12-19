@@ -15,9 +15,6 @@ import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarDefaults
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -35,6 +32,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.mianyupro.client.core.ui.glass.GlassBar
 import com.mianyupro.client.core.ui.glass.GlassQuality
+import com.mianyupro.client.core.ui.glass.GlassTabBar
+import com.mianyupro.client.core.ui.glass.GlassTabItem
 import com.mianyupro.client.core.ui.glass.LocalGlassQuality
 import com.mianyupro.client.feature.account.AccountTab
 import com.mianyupro.client.feature.commerce.OrdersTab
@@ -147,20 +146,12 @@ fun AppShell(
         } else {
             Scaffold(
                 bottomBar = {
-                    GlassBar(modifier = Modifier.fillMaxWidth()) {
-                        NavigationBar(
-                            containerColor = if (glassOn) Color.Transparent else NavigationBarDefaults.containerColor,
-                        ) {
-                            tabs.forEachIndexed { index, tab ->
-                                NavigationBarItem(
-                                    selected = selected == index,
-                                    onClick = { selected = index },
-                                    icon = { Icon(tab.icon, contentDescription = tab.label) },
-                                    label = { Text(tab.label) },
-                                )
-                            }
-                        }
-                    }
+                    GlassTabBar(
+                        items = tabs.map { GlassTabItem(it.label, it.icon) },
+                        selectedIndex = selected,
+                        onSelect = { selected = it },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
                 },
             ) { padding ->
                 Box(modifier = Modifier.padding(padding)) {
