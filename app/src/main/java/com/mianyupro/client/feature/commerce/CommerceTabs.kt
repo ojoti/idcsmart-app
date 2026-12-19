@@ -86,7 +86,7 @@ fun CatalogFlow(
 private sealed interface OrdersDest {
     data object List : OrdersDest
     data class Detail(val id: Long) : OrdersDest
-    data class Pay(val id: Long) : OrdersDest
+    data class Pay(val id: Long, val returnDetailId: Long? = null) : OrdersDest
 }
 
 @Composable
@@ -95,24 +95,29 @@ fun OrdersTab() {
 
     BackHandler(enabled = dest != OrdersDest.List) {
         dest = when (val current = dest) {
-            is OrdersDest.Pay -> OrdersDest.Detail(current.id)
+            is OrdersDest.Pay -> current.returnDetailId?.let { OrdersDest.Detail(it) } ?: OrdersDest.List
             is OrdersDest.Detail -> OrdersDest.List
             OrdersDest.List -> OrdersDest.List
         }
     }
 
     when (val current = dest) {
-        OrdersDest.List -> OrdersScreen(onOpen = { dest = OrdersDest.Detail(it) })
+        OrdersDest.List -> OrdersScreen(
+            onOpen = { dest = OrdersDest.Detail(it) },
+            onPay = { dest = OrdersDest.Pay(it) },
+        )
         is OrdersDest.Detail -> OrderDetailScreen(
             orderId = current.id,
             onBack = { dest = OrdersDest.List },
-            onPay = { dest = OrdersDest.Pay(it) },
+            onPay = { dest = OrdersDest.Pay(it, returnDetailId = current.id) },
             onDeleted = { dest = OrdersDest.List },
         )
 
         is OrdersDest.Pay -> PayScreen(
             orderId = current.id,
-            onBack = { dest = OrdersDest.Detail(current.id) },
+            onBack = {
+                dest = current.returnDetailId?.let { OrdersDest.Detail(it) } ?: OrdersDest.List
+            },
             onPaid = { dest = OrdersDest.List },
         )
     }

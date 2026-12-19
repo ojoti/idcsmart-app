@@ -181,6 +181,35 @@ data class OrderDetailWrap(val order: Order)
 @Serializable
 data class ChangeGatewayRequest(val gateway: String)
 
+@Serializable
+data class OrderIdsRequest(val id: List<Long>)
+
+@Serializable
+data class VoucherRequest(val voucher: List<String>)
+
+@Serializable
+data class CombineRequest(val ids: List<Long>)
+
+@Serializable
+data class CombineResult(
+    val id: Long = 0,
+    val amount: String = "0.00",
+)
+
+@Serializable
+data class OrderTransaction(
+    @SerialName("create_time") val createTime: Long = 0,
+    @SerialName("host_id") val hostId: Long = 0,
+    @SerialName("host_name") val hostName: String = "",
+    @SerialName("product_id") val productId: Long = 0,
+    @SerialName("product_name") val productName: String = "",
+    val description: String = "",
+    val amount: String = "0.00",
+)
+
+@Serializable
+data class OrderTransactionList(val list: List<OrderTransaction> = emptyList())
+
 // ===== 上游 reseller 配置页（mf_finance 系列） =====
 
 @Serializable

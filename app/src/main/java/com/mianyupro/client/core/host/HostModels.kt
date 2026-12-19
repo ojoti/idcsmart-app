@@ -93,9 +93,20 @@ data class HostDetail(
     val agent: Int = 0,
     val mode: String = "",
     val addition: JsonElement? = null,
-    val autoRenew: Int = 0,
+    @SerialName("auto_renew") val autoRenew: Int = 0,
     @SerialName("pay_type") val payType: String = "",
     val module: String? = null,
+    @SerialName("change_billing_cycle_id") val changeBillingCycleId: Long = 0,
+    @SerialName("keep_time_price") val keepTimePrice: String = "0.0000",
+    @SerialName("on_demand_flow_price") val onDemandFlowPrice: String = "0.0000",
+    @SerialName("product_on_demand") val productOnDemand: ProductOnDemand? = null,
+)
+
+@Serializable
+data class ProductOnDemand(
+    @SerialName("client_auto_delete") val clientAutoDelete: Int = 0,
+    @SerialName("on_demand_to_duration") val onDemandToDuration: Int = 0,
+    @SerialName("duration_to_on_demand") val durationToOnDemand: Int = 0,
 )
 
 @Serializable
@@ -174,6 +185,77 @@ data class HostLogPage(val list: List<HostLogItem> = emptyList(), val count: Int
 
 data class HostImageItem(val id: Long, val name: String)
 data class HostImageGroup(val id: Long, val name: String, val images: List<HostImageItem>)
+
+@Serializable
+data class AutoReleaseRequest(@SerialName("auto_release_time") val autoReleaseTime: Long)
+
+@Serializable
+data class CreatedOrderData(
+    val id: Long = 0,
+    val amount: String = "0.00",
+)
+
+@Serializable
+data class ConversionDuration(
+    val id: Long = 0,
+    val price: String = "0.00",
+    @SerialName("name_show") val nameShow: String = "",
+    @SerialName("base_price") val basePrice: String = "",
+    val duration: Long = 0,
+    @SerialName("billing_cycle") val billingCycle: String = "",
+)
+
+@Serializable
+data class OnDemandDurationsData(
+    val duration: List<ConversionDuration> = emptyList(),
+    @SerialName("renew_forbidden") val renewForbidden: Int = 0,
+)
+
+@Serializable
+data class DurationIdRequest(@SerialName("duration_id") val durationId: Long)
+
+@Serializable
+data class OnDemandPriceData(
+    @SerialName("on_demand_price") val onDemandPrice: String = "0.00",
+    @SerialName("base_renew_price") val baseRenewPrice: String = "",
+    @SerialName("keep_time_price") val keepTimePrice: String = "",
+    @SerialName("billing_cycle") val billingCycle: String = "",
+    @SerialName("billing_cycle_name") val billingCycleName: String = "",
+)
+
+@Serializable
+data class RenewCycle(
+    val id: Long = 0,
+    @SerialName("billing_cycle") val billingCycle: String = "",
+    val price: String = "0.00",
+    val duration: Long = 0,
+    @SerialName("base_price") val basePrice: String = "",
+    @SerialName("name_show") val nameShow: String = "",
+)
+
+@Serializable
+data class RenewOptionsData(
+    val host: List<RenewCycle> = emptyList(),
+    @SerialName("renew_forbidden") val renewForbidden: Int = 0,
+)
+
+@Serializable
+data class RenewRequest(
+    @SerialName("billing_cycle") val billingCycle: String,
+    val customfield: kotlinx.serialization.json.JsonObject = kotlinx.serialization.json.JsonObject(emptyMap()),
+)
+
+@Serializable
+data class UpgradeProduct(
+    val id: Long = 0,
+    val name: String = "",
+    @SerialName("pay_type") val payType: String = "",
+    val price: String = "0.00",
+    val cycle: String = "",
+)
+
+@Serializable
+data class UpgradeProductList(val list: List<UpgradeProduct> = emptyList())
 
 /**
  * 根据产品详情/列表项推断主机管理接口前缀：

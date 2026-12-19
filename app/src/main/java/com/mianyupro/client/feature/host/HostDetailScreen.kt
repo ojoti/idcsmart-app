@@ -3,6 +3,7 @@ package com.mianyupro.client.feature.host
 import android.app.Activity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -10,6 +11,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -25,6 +27,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -55,6 +58,8 @@ fun HostDetailScreen(
     module: String?,
     onBack: () -> Unit,
     onManage: (hostId: Long, productId: Long, prefix: String) -> Unit,
+    onPay: (Long) -> Unit,
+    onUpgrade: (hostId: Long, productId: Long) -> Unit,
     viewModel: HostDetailViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -62,6 +67,10 @@ fun HostDetailScreen(
     val snackbar = remember { SnackbarHostState() }
     var showNotesDialog by remember { mutableStateOf(false) }
     var notesInput by remember { mutableStateOf("") }
+    var showAutoReleaseDialog by remember { mutableStateOf(false) }
+    var showCancelConvertDialog by remember { mutableStateOf(false) }
+    var renewCycle by remember { mutableStateOf("") }
+    var durationSelection by remember { mutableStateOf(0L) }
 
     val webLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult(),
@@ -78,6 +87,26 @@ fun HostDetailScreen(
         state.viewHtml?.let { html ->
             viewModel.consumeView()
             webLauncher.launch(WebViewActivity.newIntent(context as Activity, viewModel.baseUrl(), html))
+        }
+    }
+    LaunchedEffect(state.renewOptions) {
+        state.renewOptions?.let { options ->
+            if (options.none { it.billingCycle == renewCycle }) {
+                renewCycle = options.firstOrNull()?.billingCycle.orEmpty()
+            }
+        }
+    }
+    LaunchedEffect(state.convertDurations) {
+        state.convertDurations?.let { options ->
+            if (options.none { it.id == durationSelection }) {
+                durationSelection = options.firstOrNull()?.id ?: 0L
+            }
+        }
+    }
+    LaunchedEffect(state.pendingOrderId) {
+        state.pendingOrderId?.let { orderId ->
+            viewModel.consumePendingOrder()
+            onPay(orderId)
         }
     }
 
@@ -109,6 +138,7 @@ fun HostDetailScreen(
             Text("产品不存在", modifier = Modifier.padding(padding).padding(24.dp))
             return@Scaffold
         }
+        val busy = state.loadingAction != null
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -141,6 +171,9 @@ fun HostDetailScreen(
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     InfoRow("计费周期", host.billingCycleName.ifBlank { host.billingCycle })
                     InfoRow("到期时间", formatTimestamp(host.dueTime))
+                    if (host.nextPaymentTime > 0) {
+                        InfoRow("下次扣费时间", formatTimestamp(host.nextPaymentTime))
+                    }
                     InfoRow("开通时间", formatTimestamp(host.activeTime))
                     InfoRow("续费金额", "¥${host.renewAmount}")
                     InfoRow("订购金额", "¥${host.firstPaymentAmount}")
@@ -159,11 +192,90 @@ fun HostDetailScreen(
                 }
             }
 
+            if (host.changeBillingCycleId > 0) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text("计费转换申请", style = MaterialTheme.typography.titleSmall)
+                        Text(
+                            "已申请到期后转为按需计费。",
+                            style = MaterialTheme.typography.bodyMedium,
+                        )
+                        OutlinedButton(
+                            onClick = { showCancelConvertDialog = true },
+                            enabled = !busy,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(if (state.loadingAction == "cancel_to_on_demand") "取消中…" else "取消转按需")
+                        }
+                    }
+                }
+            }
+
             if (state.prefix != null) {
                 Button(
                     onClick = { onManage(host.id, host.productId, state.prefix!!) },
                     modifier = Modifier.fillMaxWidth(),
                 ) { Text("管理 / 控制台") }
+            }
+
+            val cycle = host.billingCycle
+            val status = host.status
+            val onDemand = host.productOnDemand
+            val canRenew = (status == "Active" || status == "Suspended") &&
+                cycle != "onetime" && cycle != "on_demand" &&
+                host.changeBillingCycleId == 0L &&
+                host.renewForbidden == 0
+            val canUpgrade = status == "Active" && cycle != "on_demand" && host.mode != "only_api"
+            val canToRecurring = cycle == "on_demand" &&
+                (status == "Active" || status == "Grace") &&
+                host.autoReleaseTime == 0L &&
+                host.payType == "recurring_prepayment_on_demand" &&
+                (onDemand?.onDemandToDuration ?: 0) == 1
+            val canToOnDemand = cycle == "recurring_prepayment" &&
+                status == "Active" &&
+                host.changeBillingCycleId == 0L &&
+                (onDemand?.durationToOnDemand ?: 0) == 1
+            val canAutoRelease = cycle == "on_demand" &&
+                status == "Active" &&
+                (onDemand?.clientAutoDelete ?: 0) == 1
+
+            if (canRenew) {
+                OutlinedButton(
+                    onClick = viewModel::loadRenewOptions,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (state.loadingAction == "renew") "加载中…" else "续费") }
+            }
+            if (canUpgrade) {
+                OutlinedButton(
+                    onClick = { onUpgrade(host.id, host.productId) },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("升级 / 降级") }
+            }
+            if (canToRecurring) {
+                OutlinedButton(
+                    onClick = viewModel::loadOnDemandDurations,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (state.loadingAction == "to_recurring") "加载中…" else "转为包年包月") }
+            }
+            if (canToOnDemand) {
+                OutlinedButton(
+                    onClick = viewModel::loadToOnDemandPrice,
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text(if (state.loadingAction == "to_on_demand") "加载中…" else "转为按需计费") }
+            }
+            if (canAutoRelease) {
+                OutlinedButton(
+                    onClick = { showAutoReleaseDialog = true },
+                    enabled = !busy,
+                    modifier = Modifier.fillMaxWidth(),
+                ) { Text("自动释放设置") }
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -214,6 +326,211 @@ fun HostDetailScreen(
                 TextButton(onClick = { showNotesDialog = false }) { Text("取消") }
             },
         )
+    }
+
+    state.renewOptions?.let { options ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissRenew,
+            title = { Text("续费") },
+            text = {
+                Column(
+                    Modifier
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    options.forEach { option ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { renewCycle = option.billingCycle }
+                                .padding(vertical = 4.dp),
+                        ) {
+                            RadioButton(
+                                selected = renewCycle == option.billingCycle,
+                                onClick = null,
+                            )
+                            Text(
+                                option.nameShow.ifBlank { option.billingCycle },
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Text(
+                                "¥${option.price}",
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.submitRenew(renewCycle) },
+                    enabled = renewCycle.isNotBlank() && state.loadingAction == null,
+                ) {
+                    Text(if (state.loadingAction == "renew_submit") "提交中…" else "创建续费订单")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissRenew) { Text("取消") }
+            },
+        )
+    }
+
+    state.convertDurations?.let { options ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissConvert,
+            title = { Text("转为包年包月") },
+            text = {
+                Column(
+                    Modifier
+                        .heightIn(max = 360.dp)
+                        .verticalScroll(rememberScrollState()),
+                ) {
+                    options.forEach { option ->
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { durationSelection = option.id }
+                                .padding(vertical = 4.dp),
+                        ) {
+                            RadioButton(
+                                selected = durationSelection == option.id,
+                                onClick = null,
+                            )
+                            Text(
+                                option.nameShow.ifBlank { option.billingCycle },
+                                modifier = Modifier.weight(1f),
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                            Text(
+                                "¥${option.price}",
+                                color = MaterialTheme.colorScheme.primary,
+                                style = MaterialTheme.typography.bodyMedium,
+                            )
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = { viewModel.submitOnDemandToRecurring(durationSelection) },
+                    enabled = durationSelection > 0 && state.loadingAction == null,
+                ) {
+                    Text(if (state.loadingAction == "to_recurring_submit") "提交中…" else "创建转换订单")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissConvert) { Text("取消") }
+            },
+        )
+    }
+
+    state.onDemandPrice?.let { price ->
+        AlertDialog(
+            onDismissRequest = viewModel::dismissToOnDemandPrice,
+            title = { Text("转为按需计费") },
+            text = {
+                Column {
+                    Text("转换为按需计费后，产品将按实际使用情况计费，到期后可转为包年包月或设置自动释放。")
+                    Spacer(Modifier.height(10.dp))
+                    PriceRow("当前计费周期", price.billingCycleName.ifBlank { price.billingCycle })
+                    PriceRow("按需单价", "¥${price.onDemandPrice}")
+                    if (price.baseRenewPrice.isNotBlank()) {
+                        PriceRow("基础续费金额", "¥${price.baseRenewPrice}")
+                    }
+                    if (price.keepTimePrice.isNotBlank()) {
+                        PriceRow("保留时长价格", "¥${price.keepTimePrice}")
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = viewModel::submitToOnDemand,
+                    enabled = state.loadingAction == null,
+                ) {
+                    Text(if (state.loadingAction == "to_on_demand_submit") "提交中…" else "确认转换")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = viewModel::dismissToOnDemandPrice) { Text("取消") }
+            },
+        )
+    }
+
+    if (showAutoReleaseDialog) {
+        val host = state.host
+        AlertDialog(
+            onDismissRequest = { showAutoReleaseDialog = false },
+            title = { Text("自动释放设置") },
+            text = {
+                Column {
+                    Text(
+                        "开启后，产品将在指定时间自动释放删除，请谨慎操作。当前：" +
+                            if (host != null && host.autoReleaseTime > 0) {
+                                formatTimestamp(host.autoReleaseTime)
+                            } else {
+                                "未设置"
+                            },
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    listOf(1, 3, 7, 30).forEach { days ->
+                        OutlinedButton(
+                            onClick = {
+                                showAutoReleaseDialog = false
+                                val target = System.currentTimeMillis() / 1000 + days * 86400L
+                                viewModel.setAutoRelease(target)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = state.loadingAction == null,
+                        ) { Text("${days} 天后自动释放") }
+                        Spacer(Modifier.height(6.dp))
+                    }
+                    if (host != null && host.autoReleaseTime > 0) {
+                        OutlinedButton(
+                            onClick = {
+                                showAutoReleaseDialog = false
+                                viewModel.setAutoRelease(0)
+                            },
+                            modifier = Modifier.fillMaxWidth(),
+                            enabled = state.loadingAction == null,
+                        ) { Text("取消自动释放") }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showAutoReleaseDialog = false }) { Text("关闭") }
+            },
+        )
+    }
+
+    if (showCancelConvertDialog) {
+        AlertDialog(
+            onDismissRequest = { showCancelConvertDialog = false },
+            title = { Text("取消转按需") },
+            text = { Text("确定取消到期后转为按需计费的申请吗？") },
+            confirmButton = {
+                TextButton(onClick = {
+                    showCancelConvertDialog = false
+                    viewModel.cancelToOnDemand()
+                }) { Text("确认取消") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCancelConvertDialog = false }) { Text("返回") }
+            },
+        )
+    }
+}
+
+@Composable
+private fun PriceRow(label: String, value: String) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 2.dp)) {
+        Text(label, style = MaterialTheme.typography.bodyMedium)
+        Spacer(Modifier.weight(1f))
+        Text(value, style = MaterialTheme.typography.bodyMedium)
     }
 }
 

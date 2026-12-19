@@ -7,12 +7,15 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.mianyupro.client.feature.commerce.CatalogFlow
+import com.mianyupro.client.feature.commerce.PayScreen
 
 private sealed interface HostsDest {
     data object List : HostsDest
     data object Catalog : HostsDest
     data class Detail(val id: Long, val module: String?) : HostsDest
     data class Manage(val hostId: Long, val productId: Long, val prefix: String) : HostsDest
+    data class Upgrade(val hostId: Long, val productId: Long) : HostsDest
+    data class Pay(val orderId: Long, val hostId: Long) : HostsDest
 }
 
 @Composable
@@ -22,6 +25,8 @@ fun HostsTab() {
     BackHandler(enabled = dest != HostsDest.List && dest != HostsDest.Catalog) {
         dest = when (val current = dest) {
             is HostsDest.Manage -> HostsDest.Detail(current.hostId, null)
+            is HostsDest.Upgrade -> HostsDest.Detail(current.hostId, null)
+            is HostsDest.Pay -> HostsDest.Detail(current.hostId, null)
             is HostsDest.Detail -> HostsDest.List
             else -> HostsDest.List
         }
@@ -45,6 +50,8 @@ fun HostsTab() {
             onManage = { hostId, productId, prefix ->
                 dest = HostsDest.Manage(hostId, productId, prefix)
             },
+            onPay = { orderId -> dest = HostsDest.Pay(orderId, current.id) },
+            onUpgrade = { hostId, productId -> dest = HostsDest.Upgrade(hostId, productId) },
         )
 
         is HostsDest.Manage -> HostManageScreen(
@@ -52,6 +59,20 @@ fun HostsTab() {
             productId = current.productId,
             prefix = current.prefix,
             onBack = { dest = HostsDest.Detail(current.hostId, null) },
+        )
+
+        is HostsDest.Upgrade -> UpgradeScreen(
+            hostId = current.hostId,
+            onBack = { dest = HostsDest.Detail(current.hostId, null) },
+            onOrderCreated = { orderId ->
+                dest = HostsDest.Pay(orderId, current.hostId)
+            },
+        )
+
+        is HostsDest.Pay -> PayScreen(
+            orderId = current.orderId,
+            onBack = { dest = HostsDest.Detail(current.hostId, null) },
+            onPaid = { dest = HostsDest.Detail(current.hostId, null) },
         )
     }
 }

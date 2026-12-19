@@ -3,11 +3,17 @@ package com.mianyupro.client.feature.host
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.mianyupro.client.core.config.ConfigRepository
+import com.mianyupro.client.core.host.AutoReleaseRequest
+import com.mianyupro.client.core.host.ConversionDuration
+import com.mianyupro.client.core.host.DurationIdRequest
 import com.mianyupro.client.core.host.HostDetail
 import com.mianyupro.client.core.host.HostIpData
 import com.mianyupro.client.core.host.HostNotesRequest
 import com.mianyupro.client.core.host.HostRepository
 import com.mianyupro.client.core.host.HostSpecificInfo
+import com.mianyupro.client.core.host.OnDemandPriceData
+import com.mianyupro.client.core.host.RenewCycle
+import com.mianyupro.client.core.host.RenewRequest
 import com.mianyupro.client.core.host.SuspendRequest
 import com.mianyupro.client.core.host.resolveHostModulePrefix
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -26,7 +32,12 @@ data class HostDetailUiState(
     val module: String? = null,
     val prefix: String? = null,
     val saving: Boolean = false,
+    val loadingAction: String? = null,
     val viewHtml: String? = null,
+    val renewOptions: List<RenewCycle>? = null,
+    val convertDurations: List<ConversionDuration>? = null,
+    val onDemandPrice: OnDemandPriceData? = null,
+    val pendingOrderId: Long? = null,
     val message: String? = null,
 )
 
@@ -41,9 +52,13 @@ class HostDetailViewModel @Inject constructor(
 
     fun baseUrl(): String = configRepository.get().baseUrl
 
-    fun load(id: Long, module: String?) {
+    fun load(id: Long, module: String?, showLoading: Boolean = true) {
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, module = module) }
+            if (showLoading) {
+                _state.update { it.copy(loading = true, module = module) }
+            } else {
+                _state.update { it.copy(module = module) }
+            }
             runCatching {
                 val hostResp = repository.api().host(id)
                 val ipResp = runCatching { repository.api().hostIp(id) }.getOrNull()
@@ -111,7 +126,7 @@ class HostDetailViewModel @Inject constructor(
                 }
             }.onSuccess { response ->
                 _state.update { it.copy(saving = false, message = response.msg.ifBlank { "操作成功" }) }
-                if (response.status == 200) load(host.id, _state.value.module)
+                if (response.status == 200) load(host.id, _state.value.module, showLoading = false)
             }.onFailure { e ->
                 _state.update { it.copy(saving = false, message = e.message) }
             }
@@ -141,5 +156,269 @@ class HostDetailViewModel @Inject constructor(
 
     fun consumeView() = _state.update { it.copy(viewHtml = null) }
 
+    fun loadRenewOptions() {
+        val host = _state.value.host ?: return
+        if (_state.value.loadingAction != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingAction = "renew") }
+            runCatching { repository.api().renewOptions(host.id) }
+                .onSuccess { response ->
+                    val data = response.data
+                    val options = data?.host.orEmpty()
+                    when {
+                        response.status != 200 -> _state.update {
+                            it.copy(loadingAction = null, message = response.msg.ifBlank { "无法续费" })
+                        }
+
+                        data?.renewForbidden == 1 -> _state.update {
+                            it.copy(loadingAction = null, message = "该产品当前禁止续费")
+                        }
+
+                        options.isEmpty() -> _state.update {
+                            it.copy(loadingAction = null, message = "暂无可续费的周期")
+                        }
+
+                        else -> _state.update {
+                            it.copy(loadingAction = null, renewOptions = options)
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loadingAction = null, message = actionError(e)) }
+                }
+        }
+    }
+
+    fun dismissRenew() = _state.update { it.copy(renewOptions = null) }
+
+    fun submitRenew(billingCycle: String) {
+        val host = _state.value.host ?: return
+        if (_state.value.loadingAction != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingAction = "renew_submit") }
+            runCatching { repository.api().renew(host.id, RenewRequest(billingCycle)) }
+                .onSuccess { response ->
+                    val data = response.data
+                    when {
+                        response.code == "Paid" -> {
+                            _state.update {
+                                it.copy(
+                                    loadingAction = null,
+                                    renewOptions = null,
+                                    message = response.msg.ifBlank { "续费成功" },
+                                )
+                            }
+                            load(host.id, _state.value.module, showLoading = false)
+                        }
+
+                        response.status == 200 && data != null && data.id > 0 -> _state.update {
+                            it.copy(loadingAction = null, renewOptions = null, pendingOrderId = data.id)
+                        }
+
+                        else -> _state.update {
+                            it.copy(loadingAction = null, message = response.msg.ifBlank { "续费失败" })
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loadingAction = null, message = actionError(e)) }
+                }
+        }
+    }
+
+    fun loadOnDemandDurations() {
+        val host = _state.value.host ?: return
+        if (_state.value.loadingAction != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingAction = "to_recurring") }
+            runCatching { repository.api().onDemandToRecurringPrice(host.id) }
+                .onSuccess { response ->
+                    val data = response.data
+                    val durations = data?.duration.orEmpty()
+                    when {
+                        response.status != 200 -> _state.update {
+                            it.copy(loadingAction = null, message = response.msg.ifBlank { "无法转为包年包月" })
+                        }
+
+                        data?.renewForbidden == 1 -> _state.update {
+                            it.copy(loadingAction = null, message = "该产品当前禁止续费")
+                        }
+
+                        durations.isEmpty() -> _state.update {
+                            it.copy(loadingAction = null, message = "暂无可转换的周期")
+                        }
+
+                        else -> _state.update {
+                            it.copy(loadingAction = null, convertDurations = durations)
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loadingAction = null, message = actionError(e)) }
+                }
+        }
+    }
+
+    fun dismissConvert() = _state.update { it.copy(convertDurations = null) }
+
+    fun submitOnDemandToRecurring(durationId: Long) {
+        val host = _state.value.host ?: return
+        if (_state.value.loadingAction != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingAction = "to_recurring_submit") }
+            runCatching { repository.api().onDemandToRecurring(host.id, DurationIdRequest(durationId)) }
+                .onSuccess { response ->
+                    val data = response.data
+                    when {
+                        response.code == "Paid" -> {
+                            _state.update {
+                                it.copy(
+                                    loadingAction = null,
+                                    convertDurations = null,
+                                    message = response.msg.ifBlank { "转换成功" },
+                                )
+                            }
+                            load(host.id, _state.value.module, showLoading = false)
+                        }
+
+                        response.status == 200 && data != null && data.id > 0 -> _state.update {
+                            it.copy(loadingAction = null, convertDurations = null, pendingOrderId = data.id)
+                        }
+
+                        else -> _state.update {
+                            it.copy(loadingAction = null, message = response.msg.ifBlank { "操作失败" })
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loadingAction = null, message = actionError(e)) }
+                }
+        }
+    }
+
+    fun loadToOnDemandPrice() {
+        val host = _state.value.host ?: return
+        if (_state.value.loadingAction != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingAction = "to_on_demand") }
+            runCatching { repository.api().recurringToOnDemandPrice(host.id) }
+                .onSuccess { response ->
+                    val data = response.data
+                    if (response.status == 200 && data != null) {
+                        _state.update { it.copy(loadingAction = null, onDemandPrice = data) }
+                    } else {
+                        _state.update {
+                            it.copy(loadingAction = null, message = response.msg.ifBlank { "无法转为按需计费" })
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loadingAction = null, message = actionError(e)) }
+                }
+        }
+    }
+
+    fun dismissToOnDemandPrice() = _state.update { it.copy(onDemandPrice = null) }
+
+    fun submitToOnDemand() {
+        val host = _state.value.host ?: return
+        if (_state.value.loadingAction != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingAction = "to_on_demand_submit") }
+            runCatching { repository.api().recurringToOnDemand(host.id) }
+                .onSuccess { response ->
+                    if (response.status == 200) {
+                        _state.update {
+                            it.copy(
+                                loadingAction = null,
+                                onDemandPrice = null,
+                                message = response.msg.ifBlank { "已申请转为按需计费" },
+                            )
+                        }
+                        load(host.id, _state.value.module, showLoading = false)
+                    } else {
+                        _state.update {
+                            it.copy(loadingAction = null, message = response.msg.ifBlank { "操作失败" })
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loadingAction = null, message = actionError(e)) }
+                }
+        }
+    }
+
+    fun cancelToOnDemand() {
+        val host = _state.value.host ?: return
+        if (_state.value.loadingAction != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingAction = "cancel_to_on_demand") }
+            runCatching { repository.api().cancelRecurringToOnDemand(host.id) }
+                .onSuccess { response ->
+                    if (response.status == 200) {
+                        _state.update {
+                            it.copy(
+                                loadingAction = null,
+                                message = response.msg.ifBlank { "已取消转按需" },
+                            )
+                        }
+                        load(host.id, _state.value.module, showLoading = false)
+                    } else {
+                        _state.update {
+                            it.copy(loadingAction = null, message = response.msg.ifBlank { "操作失败" })
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loadingAction = null, message = actionError(e)) }
+                }
+        }
+    }
+
+    fun setAutoRelease(timeSeconds: Long) {
+        val host = _state.value.host ?: return
+        if (_state.value.loadingAction != null) return
+        viewModelScope.launch {
+            _state.update { it.copy(loadingAction = "auto_release") }
+            runCatching { repository.api().updateAutoReleaseTime(host.id, AutoReleaseRequest(timeSeconds)) }
+                .onSuccess { response ->
+                    if (response.status == 200) {
+                        _state.update {
+                            it.copy(
+                                loadingAction = null,
+                                message = response.msg.ifBlank {
+                                    if (timeSeconds == 0L) "已取消自动释放" else "已设置自动释放时间"
+                                },
+                            )
+                        }
+                        load(host.id, _state.value.module, showLoading = false)
+                    } else {
+                        _state.update {
+                            it.copy(loadingAction = null, message = response.msg.ifBlank { "设置失败" })
+                        }
+                    }
+                }
+                .onFailure { e ->
+                    _state.update { it.copy(loadingAction = null, message = actionError(e)) }
+                }
+        }
+    }
+
+    fun consumePendingOrder() = _state.update { it.copy(pendingOrderId = null) }
+
     fun clearMessage() = _state.update { it.copy(message = null) }
+
+    private fun actionError(e: Throwable): String {
+        val msg = e.message.orEmpty()
+        val lower = msg.lowercase()
+        val unavailable = listOf(
+            "expected start of the object",
+            "unexpected json token",
+            "json input",
+            "serializer",
+            "jsondecoding",
+            "use jsonreader.setlenient",
+        ).any { lower.contains(it) }
+        return if (unavailable) "该功能暂不可用（服务端未启用对应插件或路由）" else msg.ifBlank { "网络异常" }
+    }
 }

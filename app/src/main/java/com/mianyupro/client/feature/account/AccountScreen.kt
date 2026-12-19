@@ -59,6 +59,9 @@ fun AccountScreen(
     onOpenTrafficWarning: () -> Unit,
     onOpenApiKeys: () -> Unit,
     onOpenLogs: () -> Unit,
+    onOpenHelp: () -> Unit,
+    onOpenAnnouncements: () -> Unit,
+    onOpenNews: () -> Unit,
     viewModel: AccountViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -156,6 +159,29 @@ fun AccountScreen(
                             title = "操作日志",
                             subtitle = "查看系统与 API 操作日志",
                             onClick = onOpenLogs,
+                        )
+                    }
+                }
+            }
+            item {
+                Card(Modifier.fillMaxWidth()) {
+                    Column {
+                        MenuRow(
+                            title = "帮助中心",
+                            subtitle = "常见问题与使用文档",
+                            onClick = onOpenHelp,
+                        )
+                        HorizontalDivider()
+                        MenuRow(
+                            title = "公告",
+                            subtitle = "查看站点最新公告",
+                            onClick = onOpenAnnouncements,
+                        )
+                        HorizontalDivider()
+                        MenuRow(
+                            title = "新闻动态",
+                            subtitle = "了解产品与行业资讯",
+                            onClick = onOpenNews,
                         )
                     }
                 }

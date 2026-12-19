@@ -14,6 +14,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Dns
+import androidx.compose.material.icons.filled.HelpOutline
 import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ShoppingCart
@@ -57,6 +58,9 @@ fun HomeScreen(
     onOpenOrders: () -> Unit,
     onOpenTickets: () -> Unit,
     onOpenAccount: () -> Unit,
+    onOpenAnnouncements: () -> Unit,
+    onOpenAnnouncement: (Long) -> Unit,
+    onOpenHelp: () -> Unit,
     viewModel: HomeViewModel = hiltViewModel(),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -129,6 +133,51 @@ fun HomeScreen(
                         QuickEntry(Icons.Filled.Dns, "我的产品", onOpenHosts, Modifier.weight(1f))
                         QuickEntry(Icons.Filled.ReceiptLong, "我的订单", onOpenOrders, Modifier.weight(1f))
                         QuickEntry(Icons.Filled.SupportAgent, "工单支持", onOpenTickets, Modifier.weight(1f))
+                        QuickEntry(Icons.Filled.HelpOutline, "帮助中心", onOpenHelp, Modifier.weight(1f))
+                    }
+                }
+            }
+            if (state.announcements.isNotEmpty()) {
+                item {
+                    Card(Modifier.fillMaxWidth()) {
+                        Column(Modifier.padding(vertical = 4.dp)) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(start = 14.dp, end = 4.dp, top = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(
+                                    "最新公告",
+                                    style = MaterialTheme.typography.titleSmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                TextButton(onClick = onOpenAnnouncements) { Text("查看全部") }
+                            }
+                            state.announcements.forEach { item ->
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onOpenAnnouncement(item.id) }
+                                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        item.title,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(
+                                        formatTimestamp(item.createTime).take(10),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.secondary,
+                                    )
+                                }
+                            }
+                        }
                     }
                 }
             }

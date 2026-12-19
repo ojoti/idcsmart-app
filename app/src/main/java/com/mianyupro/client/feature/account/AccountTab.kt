@@ -7,6 +7,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import com.mianyupro.client.feature.commerce.PayScreen
+import com.mianyupro.client.feature.content.ContentEntry
+import com.mianyupro.client.feature.content.ContentFlow
 
 private sealed interface AccountDest {
     data object Home : AccountDest
@@ -24,6 +26,7 @@ private sealed interface AccountDest {
     data object ApiKeys : AccountDest
     data object Transactions : AccountDest
     data object Logs : AccountDest
+    data class Content(val entry: ContentEntry) : AccountDest
 }
 
 @Composable
@@ -56,6 +59,9 @@ fun AccountTab() {
             onOpenTrafficWarning = { dest = AccountDest.TrafficWarning },
             onOpenApiKeys = { dest = AccountDest.ApiKeys },
             onOpenLogs = { dest = AccountDest.Logs },
+            onOpenHelp = { dest = AccountDest.Content(ContentEntry.HELP) },
+            onOpenAnnouncements = { dest = AccountDest.Content(ContentEntry.ANNOUNCEMENTS) },
+            onOpenNews = { dest = AccountDest.Content(ContentEntry.NEWS) },
         )
 
         AccountDest.Profile -> ProfileEditScreen(onBack = { dest = AccountDest.Home })
@@ -96,5 +102,10 @@ fun AccountTab() {
         AccountDest.ApiKeys -> ApiKeysScreen(onBack = { dest = AccountDest.Home })
         AccountDest.Transactions -> TransactionsScreen(onBack = { dest = AccountDest.Home })
         AccountDest.Logs -> LogsScreen(onBack = { dest = AccountDest.Home })
+
+        is AccountDest.Content -> ContentFlow(
+            initial = current.entry,
+            onExit = { dest = AccountDest.Home },
+        )
     }
 }

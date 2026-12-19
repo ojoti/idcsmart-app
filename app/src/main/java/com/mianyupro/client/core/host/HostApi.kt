@@ -4,6 +4,7 @@ import com.mianyupro.client.core.network.ApiResponse
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import retrofit2.http.Body
+import retrofit2.http.DELETE
 import retrofit2.http.GET
 import retrofit2.http.POST
 import retrofit2.http.PUT
@@ -56,6 +57,63 @@ interface HostApi {
 
     @GET("host/{id}/view")
     suspend fun hostView(@Path("id") id: Long): ApiResponse<HostViewData>
+
+    @PUT("host/{id}/auto_release_time")
+    suspend fun updateAutoReleaseTime(
+        @Path("id") id: Long,
+        @Body body: AutoReleaseRequest,
+    ): ApiResponse<JsonElement>
+
+    @GET("host/{id}/on_demand_to_recurring_prepayment")
+    suspend fun onDemandToRecurringPrice(@Path("id") id: Long): ApiResponse<OnDemandDurationsData>
+
+    @POST("host/{id}/on_demand_to_recurring_prepayment")
+    suspend fun onDemandToRecurring(
+        @Path("id") id: Long,
+        @Body body: DurationIdRequest,
+    ): ApiResponse<CreatedOrderData>
+
+    @GET("host/{id}/recurring_prepayment_to_on_demand")
+    suspend fun recurringToOnDemandPrice(@Path("id") id: Long): ApiResponse<OnDemandPriceData>
+
+    @POST("host/{id}/recurring_prepayment_to_on_demand")
+    suspend fun recurringToOnDemand(
+        @Path("id") id: Long,
+        @Body body: JsonObject = JsonObject(emptyMap()),
+    ): ApiResponse<JsonElement>
+
+    @DELETE("host/{id}/recurring_prepayment_to_on_demand")
+    suspend fun cancelRecurringToOnDemand(@Path("id") id: Long): ApiResponse<JsonElement>
+
+    @GET("host/{id}/renew")
+    suspend fun renewOptions(@Path("id") id: Long): ApiResponse<RenewOptionsData>
+
+    @POST("host/{id}/renew")
+    suspend fun renew(
+        @Path("id") id: Long,
+        @Body body: RenewRequest,
+    ): ApiResponse<CreatedOrderData>
+
+    @GET("host/{id}/product_upgrade")
+    suspend fun upgradeProducts(@Path("id") id: Long): ApiResponse<UpgradeProductList>
+
+    @GET("host/{id}/product_upgrade/config")
+    suspend fun upgradeConfig(
+        @Path("id") id: Long,
+        @Query("product_id") productId: Long,
+    ): ApiResponse<JsonObject>
+
+    @POST("host/{id}/product_upgrade/price")
+    suspend fun upgradePrice(
+        @Path("id") id: Long,
+        @Body body: JsonObject,
+    ): ApiResponse<JsonObject>
+
+    @POST("host/{id}/product_upgrade/order")
+    suspend fun upgradeOrder(
+        @Path("id") id: Long,
+        @Body body: JsonObject,
+    ): ApiResponse<CreatedOrderData>
 
     @GET
     suspend fun getRaw(@Url url: String): ApiResponse<JsonElement>

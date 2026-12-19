@@ -2,9 +2,15 @@ package com.mianyupro.client.feature.home
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.mianyupro.client.core.content.AnnouncementItem
+import com.mianyupro.client.core.content.AnnouncementList
+import com.mianyupro.client.core.content.ContentRepository
 import com.mianyupro.client.core.host.HostRepository
 import com.mianyupro.client.core.host.IndexAccount
+import com.mianyupro.client.core.host.IndexData
 import com.mianyupro.client.core.host.IndexHost
+import com.mianyupro.client.core.host.IndexHostPage
+import com.mianyupro.client.core.network.ApiResponse
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -25,12 +31,21 @@ data class HomeUiState(
     val hostActiveCount: Int = 0,
     val expiringCount: Int = 0,
     val ticketPending: Int = 0,
+    val announcements: List<AnnouncementItem> = emptyList(),
     val message: String? = null,
+)
+
+private data class HomeBundle(
+    val indexResp: ApiResponse<IndexData>,
+    val hostResp: ApiResponse<IndexHostPage>?,
+    val statisticResp: ApiResponse<JsonObject>?,
+    val announceResp: ApiResponse<AnnouncementList>?,
 )
 
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val repository: HostRepository,
+    private val contentRepository: ContentRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(HomeUiState())
@@ -45,12 +60,17 @@ class HomeViewModel @Inject constructor(
                 val indexResp = api.index()
                 val hostResp = runCatching { api.indexHost(page = 1, limit = 5) }.getOrNull()
                 val statisticResp = runCatching { api.ticketStatistic() }.getOrNull()
-                Triple(indexResp, hostResp, statisticResp)
-            }.onSuccess { (indexResp, hostResp, statisticResp) ->
+                val announceResp = runCatching {
+                    contentRepository.api().announcements(page = 1, limit = 5)
+                }.getOrNull()
+                HomeBundle(indexResp, hostResp, statisticResp, announceResp)
+            }.onSuccess { bundle ->
+                val indexResp = bundle.indexResp
                 if (indexResp.status == 200) {
                     val account = indexResp.data?.account
-                    val hostData = hostResp?.data
-                    val pending = parseTicketPending(statisticResp?.data)
+                    val hostData = bundle.hostResp?.data
+                    val pending = parseTicketPending(bundle.statisticResp?.data)
+                    val announcements = bundle.announceResp?.data?.list
                     _state.update {
                         it.copy(
                             loading = false,
@@ -61,6 +81,7 @@ class HomeViewModel @Inject constructor(
                             hostActiveCount = account?.hostActiveNum ?: it.hostActiveCount,
                             expiringCount = hostData?.expiringCount ?: account?.expiringCount ?: it.expiringCount,
                             ticketPending = pending,
+                            announcements = announcements ?: it.announcements,
                         )
                     }
                 } else {

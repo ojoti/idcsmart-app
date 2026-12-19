@@ -1,13 +1,18 @@
 package com.mianyupro.client.core.commerce
 
 import com.mianyupro.client.core.network.ApiResponse
+import com.mianyupro.client.core.ticket.UploadResult
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
+import okhttp3.MultipartBody
 import retrofit2.http.Body
 import retrofit2.http.DELETE
 import retrofit2.http.GET
+import retrofit2.http.HTTP
+import retrofit2.http.Multipart
 import retrofit2.http.POST
 import retrofit2.http.PUT
+import retrofit2.http.Part
 import retrofit2.http.Path
 import retrofit2.http.Query
 
@@ -94,5 +99,21 @@ interface CommerceApi {
     suspend fun changeGateway(@Path("id") id: Long, @Body body: ChangeGatewayRequest): ApiResponse<JsonElement>
 
     @GET("order/{id}/transaction_record")
-    suspend fun orderTransactions(@Path("id") id: Long): ApiResponse<JsonElement>
+    suspend fun orderTransactions(@Path("id") id: Long): ApiResponse<OrderTransactionList>
+
+    @HTTP(method = "DELETE", path = "order", hasBody = true)
+    suspend fun batchDeleteOrders(@Body request: OrderIdsRequest): ApiResponse<JsonElement>
+
+    @POST("order/{id}/submit_application")
+    suspend fun submitApplication(@Path("id") id: Long): ApiResponse<JsonElement>
+
+    @PUT("order/{id}/voucher")
+    suspend fun uploadVoucher(@Path("id") id: Long, @Body request: VoucherRequest): ApiResponse<JsonElement>
+
+    @POST("order/on_demand/combine")
+    suspend fun combineOnDemand(@Body request: CombineRequest): ApiResponse<CombineResult>
+
+    @Multipart
+    @POST("upload")
+    suspend fun upload(@Part file: MultipartBody.Part): ApiResponse<UploadResult>
 }
