@@ -20,3 +20,6 @@ Thumbs.db
 build.log
 # Kotlin Gradle plugin session dir
 .kotlin/
+
+# superpowers brainstorming mockups (local only)
+.superpowers/
